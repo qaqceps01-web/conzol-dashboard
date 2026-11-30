@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VP Construction Dashboard — QCD</title>
+<style>
+:root{--pri:#6D28D9;--pril:#F3EEFF;--nav:#111113;--bg:#F7F7F8;--ink:#111827;--mut:#6B7280;--ln:#ECECEF;--ok:#16A34A;--okl:#E7F6EC;--wa:#F59E0B;--wal:#FEF3E2;--er:#DC2626;--erl:#FDECEC;--inl:#EAF3FC}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Inter","Sarabun","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}::selection{background:#E9DDFF}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--ln)}
+.bar1{display:flex;align-items:center;gap:14px;padding:10px 24px}.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);font-size:15px;white-space:nowrap}.logo{width:30px;height:30px;border-radius:8px;background:var(--nav);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}.ham{width:36px;height:36px;border:1px solid var(--ln);border-radius:8px;background:#fff;cursor:pointer;display:grid;place-items:center}.brand small{display:block;font-size:11px;color:var(--mut);font-weight:500}
+.tabs{display:flex;gap:2px;overflow:auto;border-top:1px solid var(--ln)}.tabs button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--mut);padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--pri)}.tabs button:hover{color:var(--ink)}
+.btn{height:36px;border:1px solid var(--ln);background:#fff;border-radius:8px;padding:0 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink);white-space:nowrap}.btn.on{border-color:var(--pri);color:var(--pri);background:var(--pril)}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+select.btn{padding:0 8px}
+.asof{font-size:12px;color:var(--mut);white-space:nowrap}
+.fpanel{display:none;padding:10px 24px;border-top:1px solid var(--ln);gap:16px;align-items:center;flex-wrap:wrap;background:#fbfcfd}.fpanel.open{display:flex}
+.lv{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ov{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.ch{height:28px;border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:0 12px;font:inherit;font-size:12.5px;cursor:pointer}.ch.on{background:var(--pril);border-color:var(--pri);color:var(--pri);font-weight:600}
+main{padding:18px 24px 28px;display:grid;gap:16px;max-width:1680px;margin:0 auto}
+.ph h1{font-size:26px;margin:0;font-weight:700;line-height:1.25}.ph p{margin:2px 0 0;color:var(--mut)}
+.take{background:#fff;border:1px solid var(--ln);border-left:0;border-radius:12px;padding:12px 16px;font-size:14px;display:flex;gap:10px;align-items:flex-start}.take::before{content:'';flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 4px var(--pril)}.take .k{display:inline-block;background:var(--pril);color:#4C1D95;border-radius:6px;padding:0 7px;margin:0 2px;font-weight:600}
+.card{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:14px 16px;min-width:0;box-shadow:0 1px 2px rgba(17,24,39,.04)}
+.card h2{font-size:16px;margin:0;font-weight:600}.sub{color:var(--mut);font-size:12.5px;margin:2px 0 10px}
+.g{display:grid;gap:16px}.g-21{grid-template-columns:1.35fr 1fr}.g-3{grid-template-columns:repeat(3,1fr)}.g-2{grid-template-columns:1fr 1fr}.g-12{grid-template-columns:1fr 1.6fr}
+.scroll{max-height:440px;overflow:auto;border:1px solid var(--ln);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;z-index:1;background:#FAFAFB;font-size:12px;font-weight:500;color:var(--mut)}th.l,td.l{text-align:left}
+tbody tr:hover td{background:#F9FAFB}tr.hl td{background:#FFF8E6!important}
+.pn{font-weight:600}.mut{color:var(--mut);font-size:12px}
+.q{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px 2px 8px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid currentColor}.q::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.q-cf{background:#FEF2F2;color:#B91C1C}.q-qr{background:#F0F9FF;color:#0369A1}.q-dr{background:var(--wal);color:#92400E}.q-ct{background:var(--okl);color:#166534}
+.d3{display:inline-flex;gap:3px}.dc{width:44px;text-align:center;border-radius:6px;padding:1px 4px;font-size:11.5px;font-weight:700;line-height:1.25;border:1px solid}.dc small{display:block;font-size:10px;font-weight:500}
+.dc.sg{background:var(--okl);border-color:#BBE5C8}.dc.sa{background:var(--wal);border-color:#F6D49A}.dc.sr{background:var(--erl);border-color:#F5BDBD}.dc.sn{background:#F2F4F7;border-color:var(--ln);color:#98A2B3}
+.pb{display:inline-block;position:relative;width:64px;height:7px;background:#E4E7EC;border-radius:4px;vertical-align:middle}.pb i{position:absolute;left:0;top:0;bottom:0;background:var(--nav);border-radius:4px}.pb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--er)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#344054;margin-top:6px}.leg span{display:inline-flex;align-items:center;gap:5px}.sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+.hm td{text-align:center;font-weight:600}.hm th{white-space:normal;text-align:center;font-size:11.5px}.hm td.l{font-weight:600}
+.lk{border:0;background:none;padding:0;font:inherit;color:var(--pri);font-weight:700;cursor:pointer;text-decoration:underline}
+.kd{display:inline-flex;gap:3px}.kc{width:44px;text-align:center;border-radius:6px;padding:2px 0;font-size:11px;font-weight:700;line-height:1.2;border:1px solid}.kc small{display:block;font-size:9.5px;font-weight:500}
+.kc.sg{background:var(--okl);border-color:#BBE5C8;color:#166534}.kc.sa{background:var(--wal);border-color:#F6D49A;color:#92400E}.kc.sr{background:var(--erl);border-color:#F5BDBD;color:#991B1B}.kc.sn{background:#F9FAFB;border-color:var(--ln);color:#667085}
+.tag{display:inline-block;border-radius:5px;padding:1px 6px;font-size:11px;border:1px solid var(--ln);background:#F9FAFB;margin:1px 2px 1px 0}.t-c{background:var(--okl);border-color:#BBE5C8}.t-o{background:var(--erl);border-color:#F5BDBD}.t-w{background:var(--wal);border-color:#F6D49A}.t-p{background:var(--inl);border-color:#C6DBF5}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden}.seg button{white-space:nowrap;border:0;background:#fff;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--mut)}.seg button.on{background:var(--pri);color:#fff}
+.hdr{display:flex;align-items:flex-start;gap:12px}h3.ct{font-size:14px;font-weight:600;margin:0}.hdr .sp{flex:1}
+#modal{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;align-items:center;justify-content:center;z-index:50}#modal.open{display:flex}
+#modal .box{background:#fff;border-radius:12px;width:min(1100px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(16,24,40,.2)}#modal .mh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ln)}#modal .mb{overflow:auto;padding:0 16px 14px}
+svg text{font-family:inherit}#drawer[data-pg="2"] .sec-exe,#drawer[data-pg="2"] .sec-iss,#drawer[data-pg="3"] .sec-eng{display:none}tr.sel td{background:var(--pril)!important}#side{position:fixed;top:0;left:0;bottom:0;width:260px;background:var(--nav);color:#E5E7EB;z-index:41;transform:translateX(-100%);transition:transform .22s ease-out;padding:14px 12px;display:flex;flex-direction:column;gap:4px}#side.open{transform:none}#side .sb{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;font-weight:700;color:#fff}#side .sb .logo{background:#fff;color:#111}#side .grp{font-size:11px;color:#9CA3AF;padding:12px 8px 4px;font-weight:600}#side button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#D1D5DB;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left}#side button:hover{background:#1F1F23}#side button.on{background:#2A2141;color:#fff}#side .cnt{margin-left:auto;font-size:11px;background:#26262B;border-radius:6px;padding:0 6px;color:#D1D5DB}#side .plist{overflow:auto;flex:1}@media (prefers-reduced-motion:reduce){#side{transition:none}}#scrim{position:fixed;inset:0;background:rgba(16,24,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:39}#scrim.open{opacity:1;pointer-events:auto}#drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,96vw);background:#fff;z-index:40;box-shadow:-12px 0 32px rgba(16,24,40,.18);transform:translateX(100%);transition:transform .25s ease-out;display:flex;flex-direction:column}#drawer.open{transform:none}.dh{display:flex;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid var(--ln)}.db{overflow:auto;padding:14px 20px 24px}.db h3{font-size:14px;margin:18px 0 6px}tr.go{cursor:pointer}:focus-visible{outline:3px solid #2787FF;outline-offset:2px}@media (prefers-reduced-motion:reduce){#drawer,#scrim{transition:none}}
+@media (max-width:1100px){.g-21,.g-3,.g-2,.g-12{grid-template-columns:1fr}}
+</style></head><body>
+<div class="top"><div class="bar1"><button class="ham" data-act="nav" aria-label="เปิดเมนู" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="brand"><span class="logo" aria-hidden="true">EPS</span><div>Construction Control<small style="display:block;font-size:11px;color:var(--mut);font-weight:500">Quality · Cost · Delivery</small></div></div>
+<span style="flex:1"></span><select class="btn" id="sort" aria-label="เรียงลำดับ"><option value="focus">เรียง: ต้อง Focus ก่อน</option><option value="budget">เรียง: งบประมาณ มาก→น้อย</option><option value="ovd">เรียง: Overdue มากที่สุด</option></select>
+<button class="btn pri" data-act="f" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filter</button><span class="asof">ข้อมูลตัวอย่าง · ณ 27 พ.ย. 2569</span></div>
+<nav class="tabs" role="tablist" id="tabs" style="padding:0 14px"></nav><div class="fpanel" id="fp" aria-label="ตัวกรอง"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F3F4F6"/><line x1="0" y1="0" x2="0" y2="6" stroke="#C4C7CE" stroke-width="2"/></pattern></defs></svg><main id="app"></main>
+<div id="scrim"></div><nav id="side" aria-label="เมนูหลัก"></nav><aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="dt"></aside>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box"><div class="mh"><b id="mt"></b><span style="flex:1"></span><button class="btn" data-act="mx">ปิด ✕</button></div><div class="mb" id="mb"></div></div></div>
+<script>
+/* ================= ข้อมูลจริง (Excel 13 คอลัมน์ + CSV ITP/RFI จาก SKK) ================= */
+const REAL=[
+/* ข้อมูลจริงถูกนำออกก่อนเผยแพร่สาธารณะ — เวอร์ชันนี้ใช้ข้อมูลตัวอย่างทั้งหมด */
+].map(r=>({DOCID:r[0],DOCTYPE:r[1],TITLE:r[2],DISCIPLINE_NAME:r[3],TRANSMITAL_DATE:r[4],ISSUEFOR:r[5],PLANDATE:'',DUEDATE:r[6],RET:r[7],RESPONSEDATE:r[8],TRANSMITTAL:r[9],REVID:r[10],DOCSTATUS:'A',_real:1}));
+
+/* ================= ยูทิลิตี้ ================= */
+const AS=new Date(2026,10,27),DAY=864e5,pad=n=>String(n).padStart(2,'0');
+const f1=d=>d?`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}`:'',f2=d=>d?`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`:'';
+const pd=s=>{if(!s)return null;s=String(s).trim();let m=s.match(/^(\d{4})\/(\d+)\/(\d+)$/);if(m)return new Date(+m[1],m[2]-1,+m[3]);m=s.match(/^(\d+)\/(\d+)\/(\d+)$/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1])}return null};
+const add=(d,n)=>new Date(+d+n*DAY),dd=(a,b)=>Math.round((a-b)/DAY),sum=a=>a.reduce((s,v)=>s+v,0);
+let sd=29;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const fm=n=>Math.round(n).toLocaleString('en-US'),mb=n=>n>=100?Math.round(n)+'':n.toFixed(1);
+const DISC=['CE','ME','EE'],DN={CE:'Execution - Civil',ME:'Execution - Mechanical',EE:'Execution - Electrical',GEN:'Execution - EPS'};
+const dOf=s=>/Civil/i.test(s)?'CE':/Mech/i.test(s)?'ME':/Elec/i.test(s)?'EE':'GEN';
+const MON=[];for(let i=-6;i<=2;i++)MON.push(new Date(2026,10+i,1));const mEnd=m=>new Date(m.getFullYear(),m.getMonth()+1,0),mLab=m=>m.toLocaleString('th-TH',{month:'short'})+String(m.getFullYear()+543).slice(2);
+
+/* ================= 30 โครงการ (seed) ================= */
+const PLANTS=['SKK','SKW','STS','TLG','LPG','TSG'],TYPES=['CM','PP','SL','C&I'];
+const NAMES=['Kiln Line 3 (KK3)','LC3 Grinding Cement','Separate Grinding','Raw Mill Upgrade','Coal Mill Revamp','Cooler Retrofit','WHR Power Plant','Solar Roof 0.97 MWp','Bypass System','Silo & Packing','Bag Filter Upgrade','Clinker Storage','Conveyor Replacement','Substation 115kV','Cement Mill 5','Preheater Upgrade','Alternative Fuel Feed','Laboratory Building','Water Treatment','Jetty Loading','Office Retrofit','Crusher Relocation','Fly Ash Silo','Packing Plant 4','Compressor House','Boiler Michelin','Tank Farm','Road & Drainage','Weighbridge','Control Room C&I'];
+const P=NAMES.map((n,i)=>{const pl=PLANTS[i%6],t=TYPES[(i*7)%4],c=`CM${24000+i*13+45}`,pln=.2+((i*37)%70)/100,risk=+(0.35+((i*53)%120)/100).toFixed(2),qf=.55+((i*41)%85)/100;
+ return{c,k:`${pl}-${String(i+1).padStart(2,'0')}`,n:`${pl} ${n}`,plant:pl,type:t,budget:Math.round(40+((i*97)%860)),pl:pln,ac:Math.max(.05,pln-(risk-.8)*.12+(rnd()-.5)*.04),risk,qf}});
+P[0].c='CM24045';P[0].k='SKK-01';P[0].n='SKK Kiln Line 3 (KK3)';P[0].plant='SKK';
+const PM=Object.fromEntries(P.map(p=>[p.c,p]));
+
+/* ================= สร้างเอกสาร (13 คอลัมน์ + ฟิลด์ช่วย _xxx) ================= */
+const DOCS=[...REAL],seq={};
+const nid=(c,d,t)=>{const k=c+t;seq[k]=(seq[k]||(c==='CM24045'?5:0))+1;return`${c}-${PM[c].plant}-EX${{CE:'C1',ME:'M1',EE:'E1',GEN:'00'}[d]}-${t}-${String(seq[k]).padStart(4,'0')}`};
+function doc(c,d,t,title,o){const x={DOCID:nid(c,d,t),DOCTYPE:t,TITLE:title,DISCIPLINE_NAME:DN[d],TRANSMITAL_DATE:f1(o.tr),ISSUEFOR:o.isf||'IFA',PLANDATE:f2(o.plan),DUEDATE:f2(o.due),RET:o.ret||'',RESPONSEDATE:f2(o.resp),TRANSMITTAL:o.tr?`${PM[c].plant}-EPS-TEC-${ri(1000,9999)}`:'',REVID:o.rev||'A',DOCSTATUS:'A'};Object.assign(x,o.x||{});DOCS.push(x);return x}
+const KEY={CE:[['SP','Site Plan'],['PL','Piling'],['FD','Foundation'],['ST','Structure'],['RF','Roof & Cladding'],['AR','Architecture']],
+ ME:[['FS','Flow Sheet'],['ML','Machine List'],['PR','Process Requirement'],['GA','General Arrangement'],['LD','Load Data'],['FD','Foundation Data']],
+ EE:[['SLD','Single Line Diagram'],['LL','Load List'],['LY','Equipment Layout'],['CB','Cable Schedule'],['ER','Earthing'],['LT','Lighting']]};
+const ITPLIB={CE:['Material Receiving and Material Identification','Survey Control Net Preparation','Plate Bearing Test','Field Density Test','Concrete Pre-Pour Inspection'],
+ ME:['Installation pfister machine','Installation root blower machine','Storage Tank and Silo Erection','Hydrostatic Test','Running Test'],EE:['Cable Receiving','Earthing Resistance Test','Megger Test','Panel Installation','Energization']};
+const ITPDOC={CE:['ITP CIVIL STRUCTURE','ITP EARTHWORK','ITP PILING','ITP CONCRETE'],ME:['ITP PFISTER','ITP STORAGE TANK AND SILO','ITP CONVEYOR','ITP PIPING','ITP ROTATING EQUIPMENT'],EE:['ITP CABLING','ITP SWITCHGEAR','ITP EARTHING','ITP LIGHTING']};
+const ITEMS=[];
+P.forEach((p,pi)=>{const r=p.risk,c=p.c,start=add(AS,-200-(pi%5)*20);
+ /* --- Engineering: แบบตาม MDL --- */
+ p.mdl=rnd()<.85-.2*(r-.8);p.key={};
+ DISC.forEach(d=>{const n=ri(18,46);for(let i=0;i<n;i++){const plan=add(start,Math.round(i/n*260)+ri(-6,6));
+   let tr=null,isf='IFA';const lag=Math.round(rnd()**2*24*r-4),age=dd(AS,plan);if(add(plan,lag)<=AS&&(age>50||rnd()>.18*r))tr=add(plan,lag);
+   if(tr){isf=dd(AS,tr)>25&&rnd()>.18*r?'IFC':(rnd()<.5?'IFR':'IFA')}
+   doc(c,d,'DWG',`${d} Drawing ${String(i+1).padStart(3,'0')}`,{plan,tr,isf,due:tr?add(tr,14):plan,ret:isf==='IFC'?'A':(tr&&dd(AS,tr)>40&&rnd()>.15*r?'B':''),resp:isf==='IFC'||(tr&&dd(AS,tr)>40)?add(tr,ri(2,8)):null,x:{_site:tr&&isf!=='IFC'&&rnd()<.45*r}})}
+  p.key[d]=KEY[d].map(([k,nm],i)=>{const plan=add(start,40+i*30+ri(-5,5)+(d==='EE'?40:0));let s='n',info=f2(plan);
+   if(plan<=AS){const late=dd(AS,plan)<70&&rnd()<.3*r*r;if(late){s='r';info=`ช้า ${dd(AS,plan)} วัน`}else if(rnd()<.12*r){s='a';info='ส่งแล้ว ยังไม่ IFC'}else{s='g';info='IFC'}}
+   else if(dd(plan,AS)<20&&rnd()<.15){s='a';info='ส่ง IFA แล้ว'}return{k,nm,plan,s,info}})});
+ /* --- ITP + RFI --- */
+ DISC.forEach(d=>{const req=ri(3,5);p['itpReq'+d]=req;for(let i=0;i<req;i++){const title=ITPDOC[d][i%ITPDOC[d].length],plan=add(start,60+i*25);
+   if(c==='CM24045'&&d==='ME'&&i<2)continue;
+   const sub=plan<=add(AS,-3)&&rnd()>.12*r,ok=sub&&rnd()>.22*r;
+   doc(c,d,'ITP',title,{plan,tr:sub?add(plan,ri(-3,10)):null,isf:ok&&rnd()<.6?'IFI':'IFA',due:sub?add(plan,ri(4,12)):plan,ret:ok?pick(['A','A','B']):(sub&&rnd()<.4?'C':''),resp:ok?add(plan,ri(8,16)):null})}
+  ITPLIB[d].forEach((it,ii)=>{const plan=add(start,90+ii*22+ri(-6,6)),lv=ii%2?'H':'W',item={c,d,title:it,plan,lv};ITEMS.push(item);
+   if(c==='CM24045'&&d==='ME'&&ii<2){item.plan=new Date(2026,10,14);return}
+   const n=ri(1,3);for(let a=0;a<n;a++){const pl=add(plan,a*12),t2=`${it}_${pick(['Zone A','Zone B','Level 1','Area 2'])}`;
+    if(pl>add(AS,4)){doc(c,d,'RFI',t2,{plan:pl});continue}
+    const tr=add(pl,Math.round(rnd()**2*10*r-2)),due=add(tr,3);if(due>=AS){doc(c,d,'RFI',t2,{plan:pl,tr,due});continue}
+    const q=rnd(),f=.11*r;
+    if(q<1-2.6*f||dd(AS,tr)>40&&q<.985)doc(c,d,'RFI',t2,{plan:pl,tr,due,ret:'A',resp:add(tr,ri(1,5))});
+    else if(q<1-1.5*f){const t3=add(tr,ri(6,14));doc(c,d,'RFI',t2,{plan:pl,tr:t3,due:add(t3,3),ret:'A',resp:add(t3,ri(1,4)),rev:'B'})}
+    else if(q<1-.8*f)doc(c,d,'RFI',t2,{plan:pl,tr,due,ret:'C',resp:add(tr,ri(2,5))});else doc(c,d,'RFI',t2,{plan:pl,tr,due})}})});
+ /* --- NCR / CAR / Punchlist / Change --- */
+ const mk=(t,n,lead,cost,days,titles,x)=>{for(let i=0;i<n;i++){const d=pick(['CE','ME','EE','GEN']),tr=add(AS,-ri(3,180)),due=add(tr,lead),cl=rnd()<(dd(AS,tr)>45?.85:.4)/Math.sqrt(r);
+  doc(c,d,t,`${pick(titles)}`,{tr,due,ret:cl?'A':(rnd()<.12?'C':''),resp:cl?add(tr,ri(3,lead+8)):null,x:{_mb:+(rnd()*cost*r*(p.budget/300)).toFixed(2),_dy:Math.round(rnd()*days*r),...(x?x():{})}})}};
+ mk('NCR',Math.round(ri(2,7)*r),14,1.4,12,['NCR_Concrete honeycomb','NCR_Rebar cover','NCR_Weld defect','NCR_Anchor bolt misalignment']);
+ mk('CAR',Math.round(ri(1,4)*r),10,.5,5,['CAR_Work at height','CAR_No permit','CAR_Housekeeping']);
+ mk('PUNCH',Math.round(ri(10,22)*r*(p.pl>.5?1.4:.6)),21,.12,2,['Punch item'],()=>({_cls:pick(['A','B','B','C','C','C'])}));
+ mk('FCR',ri(1,6),7,.8,4,['FCR_Field change']);mk('DCR',ri(1,5),10,1,5,['DCR_Design change']);mk('ECN',ri(0,4),10,1.5,7,['ECN_Engineering change']);mk('VO',ri(0,3),20,4,10,['VO_Variation order']);
+ mk('STQ',ri(1,5),5,0,0,['STQ_Site technical query']);
+});
+/* ================= สถานะ ================= */
+// RET (ตาม CSV): A, B = ผ่าน/ปิด · C, D = แก้ไข/Reject — ยืนยันกับระบบ Conzol อีกครั้ง
+const latest={};DOCS.forEach(d=>{const k=d.DOCID,t=pd(d.TRANSMITAL_DATE);if(!latest[k]||t>=pd(latest[k].TRANSMITAL_DATE))latest[k]=d});
+const D=Object.values(latest);
+function st(d){const t=pd(d.TRANSMITAL_DATE),r=String(d.RET).toUpperCase(),due=pd(d.DUEDATE);if(!t)return'r';
+ if(d.DOCTYPE==='ITP'&&d.ISSUEFOR==='IFI')return'c';if(r==='A'||r==='B')return'c';if(r==='C'||r==='D')return'w';if(due&&due<AS)return'o';return'p'}
+D.forEach(d=>{d._c=d.DOCID.split('-')[0];d._d=dOf(d.DISCIPLINE_NAME);d._s=st(d)});
+const SN={c:'ปิด/อนุมัติ',p:'กำลังดำเนินการ',w:'ส่งกลับแก้ไข',o:'เกินกำหนด',r:'ยังไม่ส่ง'},SC={c:'#16A34A',p:'#2787FF',w:'#F59E0B',o:'#DC2626',r:'#D0D5DD'},SK=['c','p','w','o'];
+const by=(c,t)=>D.filter(d=>d._c===c&&(!t||(Array.isArray(t)?t.includes(d.DOCTYPE):d.DOCTYPE===t)));
+const linked=it=>D.filter(d=>d.DOCTYPE==='RFI'&&d._c===it.c&&d.TITLE.toLowerCase().includes(it.title.toLowerCase()));
+function itemLate(it){if(it.plan>AS)return 0;const r=linked(it);if(!r.length)return dd(AS,it.plan);let l=0;r.forEach(d=>{if(d._s==='c')return;const k=pd(d.PLANDATE)||pd(d.DUEDATE)||it.plan;if(k<=AS)l=Math.max(l,dd(AS,k))});return l}
+
+/* ================= ตัวชี้วัดรายโครงการ ================= */
+const MC={};
+function M(c){if(MC[c])return MC[c];const p=PM[c],A=by(c),o={p,c};
+ const dw=A.filter(d=>d.DOCTYPE==='DWG');o.dw={};DISC.forEach(k=>{const x=dw.filter(d=>d._d===k),pl=x.filter(d=>pd(d.PLANDATE)<=AS).length,iss=x.filter(d=>pd(d.TRANSMITAL_DATE)).length,ifc=x.filter(d=>d.ISSUEFOR==='IFC').length,late=x.filter(d=>!pd(d.TRANSMITAL_DATE)&&pd(d.PLANDATE)<=AS),site=x.filter(d=>d._site).length;
+  o.dw[k]={n:x.length,pl,iss,ifc,late:late.length,lateD:late.length?Math.max(...late.map(d=>dd(AS,pd(d.PLANDATE)))):0,site,pct:iss/x.length,plPct:pl/x.length}});
+ o.itp={};DISC.forEach(k=>{const x=A.filter(d=>d.DOCTYPE==='ITP'&&d._d===k),req=p['itpReq'+k]||x.length;o.itp[k]={req,sub:x.filter(d=>d._s!=='r').length,ok:x.filter(d=>d._s==='c').length,pct:req?x.filter(d=>d._s==='c').length/req:0}});
+ const rf=A.filter(d=>d.DOCTYPE==='RFI'),resp=rf.filter(d=>d._s==='c'||d._s==='w'||d._s==='o');o.rfi={open:rf.filter(d=>d._s==='p'||d._s==='w'||d._s==='o').length,ovd:rf.filter(d=>d._s==='o').length,
+  ftp:resp.filter(d=>d._s==='c'&&d.REVID==='A').length,fix:resp.filter(d=>d._s==='c'&&d.REVID!=='A').length,rej:resp.filter(d=>d._s==='w').length,ov:resp.filter(d=>d._s==='o').length};
+ o.rfi.ftpPct=resp.length?o.rfi.ftp/resp.length:1;const dueP=rf.filter(d=>pd(d.PLANDATE)&&pd(d.PLANDATE)<=AS);o.rfi.onPlan=dueP.length?dueP.filter(d=>d._s==='c').length/dueP.length:1;
+ o.rfi.d={};DISC.forEach(k=>{const x=rf.filter(d=>d._d===k);o.rfi.d[k]={pl:x.filter(d=>pd(d.PLANDATE)&&pd(d.PLANDATE)<=AS).length,ac:x.filter(d=>d._s==='c').length,ov:x.filter(d=>d._s==='o').length}});
+ o.crit=ITEMS.filter(i=>i.c===c).map(i=>({i,l:itemLate(i)}));o.critLate=o.crit.filter(x=>x.l).length;o.critD={};DISC.forEach(k=>{const x=o.crit.filter(y=>y.i.d===k);o.critD[k]=x.length?Math.max(0,...x.map(y=>y.l)):null});
+ const iss=t=>{const x=A.filter(d=>d.DOCTYPE===t);return{n:x.length,open:x.filter(d=>d._s!=='c').length,cl:x.filter(d=>d._s==='c').length,ovd:x.filter(d=>d._s==='o').length,mb:sum(x.map(d=>d._mb||0)),dy:sum(x.map(d=>d._dy||0))}};
+ ['NCR','CAR','PUNCH','FCR','DCR','ECN','VO','STQ'].forEach(t=>o[t]=iss(t));
+ o.pun={};['A','B','C'].forEach(k=>{const x=A.filter(d=>d.DOCTYPE==='PUNCH'&&d._cls===k);o.pun[k]={n:x.length,open:x.filter(d=>d._s!=='c').length}});
+ o.cpq=o.NCR.mb+o.CAR.mb+o.PUNCH.mb;o.chg=o.FCR.mb+o.DCR.mb+o.ECN.mb+o.VO.mb;o.cost=o.cpq+o.chg;o.days=o.NCR.dy+o.CAR.dy+o.FCR.dy+o.DCR.dy+o.ECN.dy+o.VO.dy;
+ o.costPct=o.cost/p.budget;o.ovd=A.filter(d=>d._s==='o').length;o.gap=p.ac-p.pl;
+ /* Delivery risk (แกน X) และ Quality/Document risk (แกน Y) 0–100 */
+ const dwLate=sum(DISC.map(k=>o.dw[k].late)),itpGap=sum(DISC.map(k=>o.itp[k].req-o.itp[k].ok));
+ o.dRisk=Math.min(100,Math.max(0,-o.gap*100*4+dwLate*1.2+o.days*.25));
+ o.qRisk=Math.min(100,Math.max(0,p.qf*((1-o.rfi.ftpPct)*120+o.critLate*5+itpGap*3+(o.NCR.open+o.CAR.open)*2.5+o.ovd*.5)));
+ o.quad=o.dRisk>=45&&o.qRisk>=50?'cf':o.qRisk>=50?'qr':o.dRisk>=45?'dr':'ct';o.score=o.dRisk+o.qRisk+o.costPct*400;
+ const w=[];if(o.gap<-.05)w.push(`ช้ากว่าแผน ${Math.round(-o.gap*100)}%`);const dl=DISC.filter(k=>o.dw[k].late).sort((a,b)=>o.dw[b].lateD-o.dw[a].lateD)[0];if(dl&&o.dw[dl].lateD>10)w.push(`แบบ ${dl} ช้า ${o.dw[dl].lateD} วัน`);
+ const ci=DISC.filter(k=>o.itp[k].pct<.6);if(ci.length)w.push(`ITP ${ci.join('/')} ยังไม่พร้อม`);if(o.rfi.ftpPct<.8)w.push(`RFI ผ่านครั้งแรก ${Math.round(o.rfi.ftpPct*100)}%`);if(o.costPct>.02)w.push(`งานแก้/เปลี่ยนแปลง ${(o.costPct*100).toFixed(1)}% ของงบ`);
+ o.why=w.slice(0,3).join(' · ')||'ไม่มีประเด็นเร่งด่วน';return MC[c]=o}
+const QN={cf:['Critical Focus','q-cf','#DC2626'],qr:['Quality / Document Risk','q-qr','#0EA5E9'],dr:['Delivery Recovery','q-dr','#F59E0B'],ct:['Controlled','q-ct','#16A34A']};
+
+/* ================= State & filter ================= */
+const S={pmv:'chart',pg:1,f:false,plant:null,type:null,proj:null,sort:'focus',hl:null,dk:'ME',dt:null,ex:'NCR'};
+const PAGES=[['VP · ภาพรวมผู้บริหาร'],['Engineering Design Director · แบบ'],['PM · ติดตามหน้างาน']];
+const inF=p=>(!S.plant||p.plant===S.plant)&&(!S.type||p.type===S.type)&&(!S.proj||p.c===S.proj);
+function list(){const m=P.filter(inF).map(p=>M(p.c));const f={focus:(a,b)=>({cf:0,qr:1,dr:1,ct:2}[a.quad]-{cf:0,qr:1,dr:1,ct:2}[b.quad])||b.score-a.score,budget:(a,b)=>b.p.budget-a.p.budget,ovd:(a,b)=>b.ovd-a.ovd}[S.sort];return m.sort(f)}
+function fpanel(){const u=a=>[...new Set(a)],ch=(k,vs,lab)=>vs.map(v=>`<button class="ch${S[k]===v?' on':''}" data-f="${k}" data-v="${esc(v)}">${lab?lab(v):v}</button>`).join('');
+ let h=`<div class="lv"><span class="ov">โรงงาน</span>${ch('plant',PLANTS)}</div>`;
+ if(S.plant)h+=`<span class="mut">›</span><div class="lv"><span class="ov">ประเภทโครงการ</span>${ch('type',u(P.filter(p=>p.plant===S.plant).map(p=>p.type)))}</div>`;
+ if(S.type)h+=`<span class="mut">›</span><div class="lv"><span class="ov">โครงการ</span>${ch('proj',P.filter(p=>p.plant===S.plant&&p.type===S.type).map(p=>p.c),c=>PM[c].k)}</div>`;
+ if(S.plant)h+=`<button class="ch" data-act="clr">ล้างตัวกรอง ✕</button>`;return h}
+
+/* ================= ชิ้นส่วนกราฟ ================= */
+function axisY(L,R,W,Y,mx,fmt,n=4){let s='';for(let k=0;k<=n;k++){const v=mx*k/n;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#EEF0F3"/><text x="${L-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#475467">${fmt?fmt(v):Math.round(v)}</text>`}return s}
+function hstack(rows,max,{W=520,L=110,rh=24,lab,right,aria,norm,rw=92}){let s=`<svg viewBox="0 0 ${W} ${rows.length*rh+4}" width="100%" role="img" aria-label="${aria}">`;
+ rows.forEach((r,i)=>{const y=i*rh+2;let x=L;s+=`<text x="${L-8}" y="${y+14}" font-size="11.5" text-anchor="end" font-weight="600">${esc(r.lab)}</text>`;
+  r.seg.forEach(([v,col,t])=>{const w=v/(norm?(r.n||1):max)*(W-L-rw);if(w<=0)return;s+=`<rect x="${x}" y="${y+2}" width="${w}" height="16" rx="2" fill="${col==='#D0D5DD'?'url(#hatch)':col}"><title>${esc(t)}</title></rect>${w>24?`<text x="${x+w/2}" y="${y+14}" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">${lab?lab(v):Math.round(v)}</text>`:''}`;x+=w});
+  if(right)s+=`<text x="${x+6}" y="${y+14}" font-size="11.5" font-weight="700">${right(r)}</text>`});return s+'</svg>'}
+const legend=items=>`<div class="leg">${items.map(([c,t])=>`<span><i class="sw" style="background:${c==='#D0D5DD'?'repeating-linear-gradient(45deg,#F3F4F6 0 2px,#C4C7CE 2px 4px)':c}"></i>${t}</span>`).join('')}</div>`;
+function lineChart(series,{W=520,H=200,L=40,R=14,T=12,B=26,max=1,pct=true,today=true,aria}){const cw=(W-L-R)/(MON.length-1),X=i=>L+i*cw,Y=v=>T+(1-v/max)*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${aria}">`+axisY(L,R,W,Y,max,pct?v=>Math.round(v*100)+'%':null);
+ MON.forEach((m,i)=>s+=`<text x="${X(i)}" y="${H-6}" font-size="10.5" text-anchor="middle" fill="#475467">${mLab(m)}</text>`);
+ if(today){const i=6+(AS.getDate()/30);s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="#DC2626" stroke-dasharray="3 3"/>`}
+ series.forEach(({v,col,dash,lab})=>{const pts=v.map((y,i)=>y==null?null:[X(i),Y(y)]).filter(Boolean);if(!pts.length)return;s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2.3"${dash?' stroke-dasharray="6 4"':''}/>`;
+  if(lab){const e=pts[pts.length-1];s+=`<text x="${e[0]-4}" y="${e[1]-7}" font-size="11" font-weight="700" fill="${col}" text-anchor="end">${lab}</text>`}});return s+'</svg>'}
+const pbar=(ac,pl)=>`<span class="pb"><i style="width:${Math.min(1,ac)*100}%"></i><u style="left:${Math.min(1,pl)*100}%"></u></span>`;
+
+/* ================= หน้า 1: Portfolio ================= */
+function quad(ms){const W=640,H=360,L=40,R=12,T=12,B=34,X=v=>L+Math.min(v,104)/106*(W-L-R),Y=v=>T+(1-Math.min(v,104)/108)*(H-T-B);const mxb=Math.max(...ms.map(m=>m.p.budget));
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Portfolio focus map: แกนนอนความเสี่ยงด้านเวลา แกนตั้งความเสี่ยงด้านคุณภาพและเอกสาร ขนาดวงคืองบประมาณ">
+ <rect x="${L}" y="${T}" width="${X(45)-L}" height="${Y(50)-T}" fill="#F0F9FF"/><rect x="${X(45)}" y="${T}" width="${W-R-X(45)}" height="${Y(50)-T}" fill="#FEF2F2"/>
+ <rect x="${L}" y="${Y(50)}" width="${X(45)-L}" height="${H-B-Y(50)}" fill="#F0FDF4"/><rect x="${X(45)}" y="${Y(50)}" width="${W-R-X(45)}" height="${H-B-Y(50)}" fill="#FFFBEB"/>
+ <text x="${L+8}" y="${T+16}" font-size="11.5" font-weight="700" fill="#0369A1">QUALITY / DOCUMENT RISK</text><text x="${W-R-8}" y="${T+16}" font-size="11.5" font-weight="700" fill="#B91C1C" text-anchor="end">CRITICAL FOCUS</text>
+ <text x="${L+8}" y="${H-B-8}" font-size="11.5" font-weight="700" fill="#15803D">CONTROLLED</text><text x="${W-R-8}" y="${H-B-8}" font-size="11.5" font-weight="700" fill="#B45309" text-anchor="end">DELIVERY RECOVERY</text>
+ <text x="${(L+W-R)/2}" y="${H-6}" font-size="11.5" text-anchor="middle" fill="#344054">Delivery risk → (ช้ากว่าแผน · แบบส่งช้า · วันที่เสียจากงานแก้)</text>
+ <text transform="rotate(-90)" x="${-(T+H-B)/2}" y="13" font-size="11.5" text-anchor="middle" fill="#344054">Quality / Document risk →</text>`;
+ ms.slice().sort((a,b)=>b.p.budget-a.p.budget).forEach(m=>{const r=6+Math.sqrt(m.p.budget/mxb)*18,cx=X(m.dRisk),cy=Y(m.qRisk),col=QN[m.quad][2],hl=S.hl===m.c;
+  s+=`<g data-open="${m.c}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(m.p.n)}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity="${hl?.9:.45}" stroke="${hl?'#18212F':col}" stroke-width="${hl?2.5:1.2}"><title>${esc(m.p.n)} · งบ ${m.p.budget} MB · Delivery ${Math.round(m.dRisk)} · Quality ${Math.round(m.qRisk)}</title></circle>${m.quad!=='ct'||hl?`<text x="${cx}" y="${cy-r-3}" font-size="10.5" font-weight="700" text-anchor="middle">${m.p.k}</text>`:''}</g>`});
+ return s+'</svg>'}
+function discHeat(ms){const cols=[['แบบช้า (ฉบับ)',(m,k)=>m.dw[k].late,1],['แบบไม่ final ที่หน้างาน',(m,k)=>m.dw[k].site,1],['ITP ยังไม่พร้อม',(m,k)=>m.itp[k].req-m.itp[k].ok,1],['จุด Critical ช้า',(m,k)=>m.crit.filter(x=>x.i.d===k&&x.l).length,1],['RFI เกินกำหนด',(m,k)=>m.rfi.d[k].ov,1]];
+ const v=DISC.map(k=>cols.map(([,f])=>sum(ms.map(m=>f(m,k)))));const mx=cols.map((_,j)=>Math.max(...v.map(r=>r[j])));
+ const mn=cols.map((_,j)=>Math.min(...v.map(r=>r[j])));const bg=(x,j)=>{const t=mx[j]===mn[j]?0:(x-mn[j])/(mx[j]-mn[j]);return t>.66?'#FBD5D5':t>.33?'#FEE7C3':'#F2F4F7'};
+ const worst=DISC.map((k,i)=>[k,sum(v[i].map((x,j)=>x/(mx[j]||1)))]).sort((a,b)=>b[1]-a[1])[0][0];
+ return`<table class="hm"><thead><tr><th class="l">สาขา</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${DISC.map((k,i)=>`<tr><td class="l">${k}${k===worst?' <span class="q q-cf">Focus</span>':''}</td>${v[i].map((x,j)=>`<td style="background:${bg(x,j)}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>
+ <div class="mut" style="margin-top:6px">สีเข้ม = สาขาที่มีปัญหามากที่สุดในหัวข้อนั้น · รวมทุกโครงการตามตัวกรอง</div>`}
+const chip3=(m,f)=>`<span class="d3">${DISC.map(k=>f(k)).join('')}</span>`;
+function dcITP(m,k){const x=m.itp[k];if(!x.req)return`<span class="dc sn">${k}</span>`;const p=x.pct;return`<span class="dc s${p>=.8?'g':p>=.5?'a':'r'}" title="ITP ${k} พร้อมใช้ ${x.ok}/${x.req}">${k}<small>${Math.round(p*100)}%</small></span>`}
+function dcDW(m,k){const x=m.dw[k];return`<span class="dc s${x.lateD>14?'r':x.late||x.site?'a':'g'}" title="แบบ ${k}: ส่งแล้ว ${x.iss}/${x.n} · ช้า ${x.late} ฉบับ · ไม่ final ที่หน้างาน ${x.site}">${k}<small>${x.late?x.lateD+' วัน':Math.round(x.pct*100)+'%'}</small></span>`}
+function page1(){const ms=list();if(!ms.length)return'<div class="card">ไม่มีโครงการตามตัวกรอง</div>';
+ const cf=ms.filter(m=>m.quad==='cf'),bud=sum(ms.map(m=>m.p.budget)),cfb=sum(cf.map(m=>m.p.budget)),cost=sum(ms.map(m=>m.cost)),cfc=sum(cf.map(m=>m.cost));
+ return`<div class="ph"><h1>ภาพรวม Portfolio — ต้อง Focus โครงการไหน สาขาอะไร</h1><p>${ms.length} โครงการ · งบรวม ${fm(bud)} MB · วัดจากความเสี่ยงด้านเวลา (Delivery) และคุณภาพ/เอกสาร (Quality)</p></div>
+ <div class="take"><span><b>${cf.length} โครงการอยู่ใน Critical Focus</b> คิดเป็นงบ <span class="k">${fm(cfb)} MB (${Math.round(cfb/bud*100)}%)</span> และต้นทุนงานแก้+เปลี่ยนแปลง <span class="k">${mb(cfc)} MB จาก ${mb(cost)} MB</span> · ${cf.slice(0,4).map(m=>m.p.k).join(', ')}${cf.length>4?' …':''} · ${ms.filter(m=>m.quad==='qr').length} โครงการเสี่ยงด้านคุณภาพ · ${ms.filter(m=>m.quad==='dr').length} โครงการต้องเร่งเวลา</span></div>
+ <div class="g g-21"><section class="card"><h2>Portfolio Focus Map</h2><div class="sub">วงใหญ่ = งบประมาณโครงการ · ขวาบนคือกลุ่มที่ต้องจัดการก่อน · คลิกวงเพื่อเปิดรายละเอียดโครงการ</div>${quad(ms)}${legend(Object.values(QN).map(q=>[q[2],q[0]]))}</section>
+ <section class="card"><h2>สาขาไหนเป็นต้นเหตุ</h2><div class="sub">รวมทุกโครงการ: แบบ (Engineering) → ITP/RFI (Execution)</div>${discHeat(ms)}
+ <h2 style="margin-top:16px">Cost & Delivery — 8 โครงการที่เสียมากสุด</h2><div class="sub">MB จากงานแก้ (NCR/CAR/Punch) + เปลี่ยนแปลง (FCR/DCR/ECN/VO) · ขวา = % ของงบ · วันที่เสีย</div>
+ ${(()=>{const t=ms.slice().sort((a,b)=>b.cost-a.cost).slice(0,8),mx=Math.max(...t.map(m=>m.cost));return hstack(t.map(m=>({lab:m.p.k,m,seg:[[m.cpq,'#DC2626','งานแก้ '+mb(m.cpq)+' MB'],[m.chg,'#6D28D9','เปลี่ยนแปลง '+mb(m.chg)+' MB']]})),mx,{L:60,W:500,rw:130,lab:v=>mb(v),right:r=>`${(r.m.costPct*100).toFixed(1)}% · ${r.m.days} วัน`,aria:'ต้นทุนและวันที่เสีย 8 โครงการแรก'})+legend([['#DC2626','งานแก้ (คุณภาพ)'],['#6D28D9','เปลี่ยนแปลง']])})()}</section></div>
+ <section class="card"><div class="hdr"><div><h2>สรุปทุกโครงการ</h2><div class="sub">คลิกแถวเพื่อเปิดรายละเอียด · ชิป CE/ME/EE: เขียว = พร้อม/ตามแผน · เหลือง = ต้องติดตาม · แดง = ช้าเกิน 14 วัน หรือ ITP พร้อม < 50%</div></div></div>
+ <div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">โครงการ</th><th>งบ (MB)</th><th class="l">Progress จริง/แผน</th><th>MDL</th><th class="l">แบบ (Drw)</th><th class="l">ITP พร้อมใช้</th><th>RFI เปิด<br><span class="mut">เกินกำหนด</span></th><th>RFI ผ่าน<br>ครั้งแรก</th><th>NCR/CAR<br>เปิด</th><th>Punch<br>เปิด</th><th>Change<br>FCR·DCR·ECN·VO</th><th>งานแก้+เปลี่ยนแปลง<br>MB (% งบ)</th><th class="l">ประเด็นหลัก</th></tr></thead><tbody>
+ ${ms.map((m,i)=>`<tr class="go${S.hl===m.c?' hl':''}" data-open="${m.c}" tabindex="0"><td class="l">${i+1}</td><td class="l"><i class="sw" style="border-radius:50%;background:${QN[m.quad][2]}" title="${QN[m.quad][0]}"></i> <span class="pn">${esc(m.p.n)}</span><div class="mut">${m.c} · ${m.p.type} · ${QN[m.quad][0]}</div></td><td>${fm(m.p.budget)}</td>
+ <td class="l">${pbar(m.p.ac,m.p.pl)} <b>${Math.round(m.p.ac*100)}%</b><span class="mut">/${Math.round(m.p.pl*100)}%</span></td><td>${m.p.mdl?'✓':'<b style="color:#DC2626">ยังไม่ส่ง</b>'}</td><td class="l">${chip3(m,k=>dcDW(m,k))}</td><td class="l">${chip3(m,k=>dcITP(m,k))}</td>
+ <td><b>${m.rfi.open}</b> <span class="mut">(${m.rfi.ovd})</span></td><td>${Math.round(m.rfi.ftpPct*100)}%</td><td>${m.NCR.open+m.CAR.open}</td><td>${m.PUNCH.open}</td><td>${m.FCR.n}·${m.DCR.n}·${m.ECN.n}·${m.VO.n}</td><td><b>${mb(m.cost)}</b> <span class="mut">(${(m.costPct*100).toFixed(1)}%)</span></td><td class="l" style="white-space:normal;min-width:220px">${m.why}</td></tr>`).join('')}</tbody></table></div></section>`}
+
+/* ================= หน้า 2: QCD & เอกสาร ================= */
+const GRP=[['DWG','แบบก่อสร้าง (Drawing)'],['ITP','ITP'],['RFI','RFI'],['NCR','NCR'],['CAR','CAR'],['PUNCH','Punchlist'],['STQ','STQ'],['FCR','FCR'],['DCR','DCR'],['ECN','ECN'],['VO','VO']];
+function cnt(x){return{tot:x.length,plan:x.filter(d=>pd(d.PLANDATE)).length,sp:x.filter(d=>pd(d.PLANDATE)&&pd(d.TRANSMITAL_DATE)).length,su:x.filter(d=>!pd(d.PLANDATE)&&pd(d.TRANSMITAL_DATE)).length,rem:x.filter(d=>d._s==='r').length,apv:x.filter(d=>d._s==='c').length,inp:x.filter(d=>d._s==='p').length,pen:x.filter(d=>d._s==='w').length,ovd:x.filter(d=>d._s==='o').length}}
+function openOvd(k){const cs=new Set(list().map(m=>m.c)),x=D.filter(d=>cs.has(d._c)&&d._s==='o'&&(!S.dt||d.DOCTYPE===S.dt)&&(k==='ALL'||d._d===k)).sort((a,b)=>pd(a.DUEDATE)-pd(b.DUEDATE));
+ document.getElementById('mt').textContent=`${k==='ALL'?'ทุก Discipline':'EX'+k} / Overdue (${x.length})`;
+ document.getElementById('mb').innerHTML=`<table><thead><tr><th class="l">#</th><th class="l">DOC ID</th><th>REV</th><th class="l">TITLE</th><th class="l">DOCTYPE</th><th class="l">โครงการ</th><th>PLAN DATE</th><th>SUBMITTED</th><th>DUE DATE</th><th>OVERDUE (วัน)</th></tr></thead><tbody>${x.slice(0,300).map((d,i)=>`<tr><td class="l">${i+1}</td><td class="l">${d.DOCID}</td><td>${d.REVID}</td><td class="l" style="white-space:normal">${esc(d.TITLE)}</td><td class="l">${d.DOCTYPE}</td><td class="l">${PM[d._c].k}</td><td>${d.PLANDATE||'–'}</td><td>${d.TRANSMITAL_DATE}</td><td>${d.DUEDATE}</td><td><b style="color:#DC2626">${dd(AS,pd(d.DUEDATE))}</b></td></tr>`).join('')}</tbody></table>${x.length>300?'<div class="mut">แสดง 300 รายการแรก</div>':''}`;
+ document.getElementById('modal').classList.add('open');document.querySelector('[data-act=mx]').focus()}
+
+/* ================= หน้า 3: Engineering ================= */
+function trendDW(ms,k){const x=D.filter(d=>d.DOCTYPE==='DWG'&&d._d===k&&ms.some(m=>m.c===d._c)),n=x.length||1;
+ const pl=MON.map(m=>x.filter(d=>pd(d.PLANDATE)<=mEnd(m)).length/n),ac=MON.map(m=>m>AS?null:x.filter(d=>pd(d.TRANSMITAL_DATE)&&pd(d.TRANSMITAL_DATE)<=mEnd(m)).length/n),fc=MON.map(m=>m>AS?null:x.filter(d=>d.ISSUEFOR==='IFC'&&pd(d.TRANSMITAL_DATE)<=mEnd(m)).length/n);
+ const i=6,diff=Math.round((ac[i]-pl[i])*100);
+ return`<div style="margin-bottom:6px"><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:18px">${k}</b><span class="mut">ส่งแล้ว ${Math.round(ac[i]*100)}% · IFC ${Math.round(fc[i]*100)}% · แผน ${Math.round(pl[i]*100)}%</span><span class="sp" style="flex:1"></span><b style="color:${diff<0?'#DC2626':'#16A34A'}">${diff>=0?'▲ +':'▼ '}${diff}%</b></div>
+ ${lineChart([{v:pl,col:'#98A2B3',dash:1},{v:ac,col:'#6D28D9'},{v:fc,col:'#16A34A'}],{W:420,H:130,T:8,B:22,aria:`Trend แบบ ${k}`})}</div>`}
+function page3(){const ms=list(),k=S.dk,KN={CE:'Civil Drw',ME:'Mechanical Drw',EE:'Electrical Drw'};
+ const tot=DISC.map(d=>({d,late:sum(ms.map(m=>m.dw[d].late)),site:sum(ms.map(m=>m.dw[d].site)),n:sum(ms.map(m=>m.dw[d].n)),iss:sum(ms.map(m=>m.dw[d].iss)),ifc:sum(ms.map(m=>m.dw[d].ifc))}));
+ const noMDL=ms.filter(m=>!m.p.mdl).length,worst=tot.slice().sort((a,b)=>b.late+b.site-a.late-a.site)[0];
+ const kc=x=>`<span class="kc s${x.s}" title="${x.nm} · แผน ${f2(x.plan)} · ${x.info}">${x.k}<small>${x.s==='r'?x.info.replace('ช้า ',''):x.s==='n'?f2(x.plan).slice(0,5):x.s==='a'?'ไม่ final':'IFC'}</small></span>`;
+ return`<div class="ph"><h1>Engineering — แบบก่อสร้างส่งถึงหน้างานทันไหม</h1><p>หน้านี้ดูเฉพาะงานเอกสารแบบ (ไม่รวม Progress งานก่อสร้าง) · ใช้ระบุว่าหน้างานล่าช้าเพราะแบบช้า หรือแบบยังไม่ final</p></div>
+ <div class="take"><span><b>${worst.d}</b> เป็นสาขาที่ต้องตาม: แบบช้า <span class="k">${worst.late} ฉบับ</span> และส่งหน้างานทั้งที่ยังไม่ IFC <span class="k">${worst.site} ฉบับ</span> · ทั้งหมด: ส่งแล้ว ${Math.round(sum(tot.map(t=>t.iss))/sum(tot.map(t=>t.n))*100)}% · IFC ${Math.round(sum(tot.map(t=>t.ifc))/sum(tot.map(t=>t.n))*100)}% · ${noMDL} โครงการยังไม่ส่งแผน MDL</span></div>
+ <div class="g" style="grid-template-columns:420px 1fr"><section class="card"><div class="hdr"><div><h2>Trend แบบสะสม เทียบแผน MDL</h2><div class="sub">${S.esel&&ms.some(m=>m.c===S.esel)?`<b style="color:var(--ink)">${PM[S.esel].k} ${esc(PM[S.esel].n.replace(PM[S.esel].plant+' ',''))}</b>`:`รวม ${ms.length} โครงการตามตัวกรอง`} · คลิกแถวในตารางเพื่อดูทีละโครงการ<br>เทา (ประ) = แผน · ม่วง = ส่งแล้ว · เขียว = IFC</div></div><span class="sp"></span>${S.esel&&ms.some(m=>m.c===S.esel)?'<button class="btn" data-esel="">ดูทุกโครงการ</button>':''}</div>${DISC.map(d=>trendDW(S.esel&&ms.some(m=>m.c===S.esel)?ms.filter(m=>m.c===S.esel):ms,d)).join('')}</section>
+ <section class="card"><div class="hdr"><div><h2>รายโครงการ: MDL · % แบบเทียบ MDL · แบบสำคัญ</h2><div class="sub">แบบสำคัญ: เขียว = IFC · เหลือง = ส่งแล้วแต่ยังไม่ final (เสี่ยงก่อสร้างด้วยแบบไม่ final) · แดง = ช้า (วัน) · เทา = ยังไม่ถึงแผน (วันที่) · คลิกแถวเพื่อดู Trend ของโครงการนั้น</div></div><span class="sp"></span>
+ <div class="seg">${DISC.map(d=>`<button class="${k===d?'on':''}" data-dk="${d}">${KN[d]}</button>`).join('')}</div></div>
+ <div class="scroll" style="max-height:560px"><table><thead><tr><th class="l">โครงการ</th><th>MDL</th><th class="l">% แบบส่งแล้ว / แผน (CE · ME · EE)</th><th class="l">แบบสำคัญ ${KN[k]}: ${KEY[k].map(x=>x[0]).join(' · ')}</th><th>ช้า<br>(ฉบับ)</th><th>ไม่ final<br>ที่หน้างาน</th></tr></thead><tbody>
+ ${ms.map(m=>`<tr class="go${S.esel===m.c?' sel':''}" data-esel="${m.c}" tabindex="0" aria-selected="${S.esel===m.c}"><td class="l"><span class="pn">${m.p.k}</span><div class="mut">${esc(m.p.n.replace(m.p.plant+' ',''))}</div></td><td>${m.p.mdl?'✓':'<b style="color:#DC2626">✕</b>'}</td>
+ <td class="l">${DISC.map(d=>`<div style="display:flex;align-items:center;gap:6px;font-size:11.5px"><b style="width:22px">${d}</b>${pbar(m.dw[d].pct,m.dw[d].plPct)}<span>${Math.round(m.dw[d].pct*100)}%<span class="mut">/${Math.round(m.dw[d].plPct*100)}%</span></span></div>`).join('')}</td>
+ <td class="l"><span class="kd">${m.p.key[k].map(kc).join('')}</span></td><td><b>${m.dw[k].late}</b>${m.dw[k].lateD?`<div class="mut">สูงสุด ${m.dw[k].lateD} วัน</div>`:''}</td><td><b>${m.dw[k].site}</b></td></tr>`).join('')}</tbody></table></div></section></div>`}
+
+/* ================= หน้า PM: ติดตามหน้างานทุกโครงการ ================= */
+
+const viewSeg=()=>`<div class="seg" role="group" aria-label="มุมมอง">${[['chart','กราฟ'],['table','ตาราง']].map(([k,n])=>`<button class="${S.pmv===k?'on':''}" data-pmv="${k}" aria-pressed="${S.pmv===k}">${n}</button>`).join('')}</div>`;
+function pmTable(ms){return` <section class="card"><div class="hdr"><div><h2>ทุกโครงการ — ติดตามหน้างาน</h2><div class="sub">ITP: % พร้อมใช้ · จุด Critical: วันที่ช้าสุด · NCR/CAR: เปิด·เกินกำหนด · Punch: A·B·C ที่ยังเปิด · คลิกแถวเพื่อดูรายละเอียด</div></div><span class="sp"></span>${viewSeg()}</div>
+ <div class="scroll" style="max-height:440px"><table><thead><tr><th class="l">โครงการ</th><th class="l">ITP พร้อมใช้</th><th class="l">จุด Critical ช้า</th><th>RFI ผ่าน/แผน</th><th>ผ่าน<br>ครั้งแรก</th><th>NCR<br>เปิด·เกิน</th><th>CAR<br>เปิด·เกิน</th><th>Change<br>FCR·DCR·ECN·VO</th><th>Punch เปิด<br>A·B·C</th><th>ผลกระทบ<br>MB / วัน</th><th>เอกสาร<br>เกินกำหนด</th></tr></thead><tbody>
+ ${ms.map(m=>`<tr class="go${S.hl===m.c?' hl':''}" data-open="${m.c}" tabindex="0"><td class="l"><span class="pn">${m.p.k}</span> <span class="mut">${esc(m.p.n.replace(m.p.plant+' ',''))}</span></td><td class="l">${chip3(m,k=>dcITP(m,k))}</td><td class="l">${chip3(m,k=>{const v=m.critD[k];return v==null?`<span class="dc sn">${k}</span>`:`<span class="dc s${v>14?'r':v?'a':'g'}">${k}<small>${v?v+' วัน':'✓'}</small></span>`})}</td>
+ <td>${sum(DISC.map(k=>m.rfi.d[k].ac))}<span class="mut">/${sum(DISC.map(k=>m.rfi.d[k].pl))}</span></td><td>${Math.round(m.rfi.ftpPct*100)}%</td><td>${m.NCR.open}·<b style="color:${m.NCR.ovd?'#DC2626':'inherit'}">${m.NCR.ovd}</b></td><td>${m.CAR.open}·<b style="color:${m.CAR.ovd?'#DC2626':'inherit'}">${m.CAR.ovd}</b></td><td>${m.FCR.n}·${m.DCR.n}·${m.ECN.n}·${m.VO.n}</td><td>${['A','B','C'].map(k=>m.pun[k].open).join('·')}</td><td><b>${mb(m.cost)}</b> / ${m.days}</td><td><b>${m.ovd}</b></td></tr>`).join('')}</tbody></table></div></section>`}
+function pmCharts(ms){const dot={cf:'#DC2626',qr:'#0EA5E9',dr:'#F59E0B',ct:'#16A34A'};
+ /* A: เอกสารที่ยังเปิด รายโครงการ */
+ const op=ms.map(m=>{const A=D.filter(d=>d._c===m.c&&d.DOCTYPE!=='DWG'&&d._s!=='r');return{m,p:A.filter(d=>d._s==='p').length,w:A.filter(d=>d._s==='w').length,o:A.filter(d=>d._s==='o').length,n:A.length,c:A.filter(d=>d._s==='c').length}}).sort((a,b)=>(b.o+b.w+b.p)-(a.o+a.w+a.p)).slice(0,12);
+ const mo=Math.max(...op.map(r=>r.p+r.w+r.o));let W=560,L=60,rh=24,sA=`<svg viewBox="0 0 ${W} ${op.length*rh+4}" width="100%" role="img" aria-label="เอกสารที่ยังเปิด 12 โครงการแรก แยกกำลังดำเนินการ ส่งกลับแก้ และเกินกำหนด">`;
+ op.forEach((r,i)=>{const y=i*rh+2;let x=L;sA+=`<g data-open="${r.m.c}" style="cursor:pointer"><text x="${L-8}" y="${y+14}" font-size="11.5" text-anchor="end" font-weight="600">${r.m.p.k}</text>`;
+  [['p',r.p],['w',r.w],['o',r.o]].forEach(([k,v])=>{const w=v/mo*(W-L-120);if(!v)return;sA+=`<rect x="${x}" y="${y+2}" width="${w}" height="16" rx="2" fill="${SC[k]}"><title>${r.m.p.k} · ${SN[k]} ${v}</title></rect>${w>20?`<text x="${x+w/2}" y="${y+14}" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="600">${v}</text>`:''}`;x+=w});
+  sA+=`<text x="${x+6}" y="${y+14}" font-size="11.5"><tspan font-weight="700">${r.p+r.w+r.o}</tspan><tspan fill="#6B7280"> เปิด · ปิดแล้ว ${Math.round(r.c/(r.n||1)*100)}%</tspan></text></g>`});sA+='</svg>';
+ /* B: Cost & Time risk matrix */
+ const xs=ms.map(m=>m.days),ys=ms.map(m=>m.cost),q3=a=>{const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length*.7)]},mx=q3(xs),my=q3(ys),top=new Set(ms.slice().sort((a,b)=>b.days/Math.max(...xs)+b.cost/Math.max(...ys)-a.days/Math.max(...xs)-a.cost/Math.max(...ys)).slice(0,6).map(m=>m.c));
+ const H=300,Lb=44,R=12,T=12,B=34,Wb=560,X=v=>Lb+8+v/(Math.max(...xs)*1.1)*(Wb-Lb-R-8),Y=v=>T+(1-v/(Math.max(...ys)*1.12))*(H-T-B-10);
+ let sB=`<svg viewBox="0 0 ${Wb} ${H}" width="100%" role="img" aria-label="Cost and time risk matrix ของทุกโครงการ แกนนอนวันที่เสีย แกนตั้งต้นทุน MB">
+ <rect x="${X(mx)}" y="${T}" width="${Wb-R-X(mx)}" height="${Y(my)-T}" fill="#FEF2F2"/><rect x="${Lb}" y="${T}" width="${X(mx)-Lb}" height="${Y(my)-T}" fill="#F3EEFF"/><rect x="${X(mx)}" y="${Y(my)}" width="${Wb-R-X(mx)}" height="${H-B-Y(my)}" fill="#FFFBEB"/><rect x="${Lb}" y="${Y(my)}" width="${X(mx)-Lb}" height="${H-B-Y(my)}" fill="#F0FDF4"/>
+ <text x="${Lb+8}" y="${T+16}" font-size="11.5" font-weight="700" fill="#5B21B6">ต้นทุนสูง (ล่าช้าน้อย)</text><text x="${Wb-R-8}" y="${T+16}" font-size="11.5" font-weight="700" fill="#B91C1C" text-anchor="end">วิกฤต (ต้นทุน + ล่าช้า)</text>
+ <text x="${Lb+8}" y="${H-B-8}" font-size="11.5" font-weight="700" fill="#15803D">ผลกระทบต่ำ</text><text x="${Wb-R-8}" y="${H-B-8}" font-size="11.5" font-weight="700" fill="#B45309" text-anchor="end">เสี่ยงด้านเวลา</text>
+ <text x="${(Lb+Wb-R)/2}" y="${H-6}" font-size="11.5" text-anchor="middle" fill="#374151">Time impact (วัน) — NCR/CAR/FCR/DCR/ECN/VO</text><text transform="rotate(-90)" x="${-(T+H-B)/2}" y="12" font-size="11.5" text-anchor="middle" fill="#374151">Cost impact (MB)</text>`;
+ ms.forEach(m=>{const cx=X(m.days),cy=Y(m.cost),crit=top.has(m.c);sB+=`<g data-open="${m.c}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="6" fill="${dot[m.quad]}" fill-opacity=".75" stroke="#fff" stroke-width="1.5"><title>${m.p.n}: ${mb(m.cost)} MB · ${m.days} วัน</title></circle>${crit?`<text x="${cx+8}" y="${cy+4}" font-size="10.5" font-weight="600">${m.p.k}</text>`:''}</g>`});sB+='</svg>';
+ /* C: ITP readiness + Critical tile map */
+ const cw=Math.max(34,Math.floor(1300/ms.length)),rows=[...DISC.map(k=>['ITP '+k,m=>{const v=m.itp[k];return v.req?[v.pct>=.8?'g':v.pct>=.5?'a':'r',Math.round(v.pct*100)+'%',`ITP ${k} พร้อม ${v.ok}/${v.req}`]:['n','–','ไม่มีงาน '+k]}]),...DISC.map(k=>['RFI '+k,m=>{const v=m.rfi.d[k];if(!v.pl)return['n','–',`RFI ${k} ยังไม่ถึงแผน`];const p=Math.min(1,v.ac/v.pl);return[p>=.9?'g':p>=.7?'a':'r',Math.round(p*100)+'%',`RFI ${k} ผ่าน ${v.ac}/${v.pl} ตามแผนถึงวันนี้ · เกินกำหนด ${v.ov}`]}])];
+ const TF={g:['#DCFCE7','#166534'],a:['#FEF3C7','#92400E'],r:['#FEE2E2','#991B1B'],n:['#F3F4F6','#9CA3AF']};
+ const Wc=96+ms.length*cw;let sC=`<svg viewBox="0 0 ${Wc} ${rows.length*26+34}" width="100%" role="img" aria-label="ITP พร้อมใช้และ RFI ผ่านตามแผน แยกสาขา ทุกโครงการ">`;
+ ms.forEach((m,j)=>sC+=`<text x="${96+j*cw+cw/2}" y="12" font-size="10" text-anchor="middle" font-weight="600" fill="#374151">${m.p.k.split('-')[0]}</text><text x="${96+j*cw+cw/2}" y="24" font-size="10" text-anchor="middle" fill="#6B7280">${m.p.k.split('-')[1]}</text>`);
+ rows.forEach(([lab,f],i)=>{const y=30+i*26+(i>=3?6:0);sC+=`<text x="0" y="${y+15}" font-size="11.5" font-weight="600">${lab}</text>`;ms.forEach((m,j)=>{const[t,txt,tt]=f(m),[bg,fg]=TF[t];sC+=`<g data-open="${m.c}" style="cursor:pointer"><rect x="${96+j*cw+1}" y="${y}" width="${cw-2}" height="22" rx="4" fill="${bg}"><title>${m.p.k}: ${tt}</title></rect><text x="${96+j*cw+cw/2}" y="${y+15}" font-size="10" text-anchor="middle" fill="${fg}" font-weight="600">${txt}</text></g>`})});sC+='</svg>';
+ /* D: Punchlist trend + progress line */
+ const cs=new Set(ms.map(m=>m.c)),PC={A:'#DC2626',B:'#F59E0B',C:'#9CA3AF'},pun=['A','B','C'].map(k=>MON.map(m=>m>AS?null:D.filter(d=>cs.has(d._c)&&d.DOCTYPE==='PUNCH'&&d._cls===k&&pd(d.TRANSMITAL_DATE)>=m&&pd(d.TRANSMITAL_DATE)<=mEnd(m)).length));
+ const ac=ms.reduce((a,m)=>a+m.p.ac,0)/ms.length,pl=ms.reduce((a,m)=>a+m.p.pl,0)/ms.length,prA=MON.map((m,i)=>m>AS?null:ac*(.55+.45*i/6)),prP=MON.map((m,i)=>Math.min(1,pl*(.55+.45*i/6)));
+ const pm=Math.max(...MON.map((m,i)=>(pun[0][i]||0)+(pun[1][i]||0)+(pun[2][i]||0)),1)*1.2,Wd=560,Hd=230,Ld=36,Rd=40,Td=14,Bd=26,cwd=(Wd-Ld-Rd)/MON.length,Yd=v=>Td+(1-v/pm)*(Hd-Td-Bd),Yp=v=>Td+(1-v)*(Hd-Td-Bd);
+ let sD=`<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="Punchlist ที่เปิดใหม่รายเดือนแยก A B C เทียบ Progress เฉลี่ยของโครงการ">`;
+ for(let k=0;k<=4;k++){sD+=`<line x1="${Ld}" x2="${Wd-Rd}" y1="${Yp(k/4)}" y2="${Yp(k/4)}" stroke="#F0F1F3"/><text x="${Ld-6}" y="${Yp(k/4)+4}" font-size="10.5" text-anchor="end" fill="#6B7280">${Math.round(pm*k/4)}</text><text x="${Wd-Rd+6}" y="${Yp(k/4)+4}" font-size="10.5" fill="#6D28D9">${k*25}%</text>`}
+ MON.forEach((m,i)=>{let acc=0;const bx=Ld+i*cwd+cwd*.2;['A','B','C'].forEach((k,j)=>{const v=pun[j][i];if(!v)return;sD+=`<rect x="${bx}" y="${Yd(acc+v)}" width="${cwd*.6}" height="${Yd(acc)-Yd(acc+v)}" fill="${PC[k]}"><title>${mLab(m)} · Punch ${k} ${v}</title></rect>`;acc+=v});if(acc)sD+=`<text x="${bx+cwd*.3}" y="${Yd(acc)-4}" font-size="10.5" text-anchor="middle" font-weight="600">${acc}</text>`;sD+=`<text x="${Ld+i*cwd+cwd/2}" y="${Hd-6}" font-size="10.5" text-anchor="middle" fill="#6B7280">${mLab(m)}</text>`});
+ const line=(a,dash)=>{const pts=a.map((v,i)=>v==null?null:[Ld+i*cwd+cwd/2,Yp(v)]).filter(Boolean);return`<polyline points="${pts.join(' ')}" fill="none" stroke="#6D28D9" stroke-width="2.2"${dash?' stroke-dasharray="5 4"':''}/>${dash?'':pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#6D28D9"/>`).join('')}`};
+ sD+=line(prP,1)+line(prA)+'</svg>';
+ /* E: Change by project */
+ const CT=['FCR','DCR','ECN','VO'],CC={FCR:'#6D28D9',DCR:'#0EA5E9',ECN:'#F59E0B',VO:'#EC4899'},ch=ms.slice().sort((a,b)=>b.chg-a.chg).slice(0,8),mc=Math.max(...ch.map(m=>sum(CT.map(t=>m[t].n))));
+ let sE=`<svg viewBox="0 0 560 ${ch.length*26+4}" width="100%" role="img" aria-label="เอกสารเปลี่ยนแปลง 8 โครงการที่กระทบต้นทุนมากสุด">`;
+ ch.forEach((m,i)=>{const y=i*26+2;let x=60;const n=sum(CT.map(t=>m[t].n)),cl=sum(CT.map(t=>m[t].cl));sE+=`<g data-open="${m.c}" style="cursor:pointer"><text x="52" y="${y+14}" font-size="11.5" text-anchor="end" font-weight="600">${m.p.k}</text>`;
+  CT.forEach(t=>{const w=m[t].n/mc*250;if(!w)return;sE+=`<rect x="${x}" y="${y+2}" width="${w}" height="16" rx="2" fill="${CC[t]}"><title>${t} ${m[t].n}</title></rect>${w>16?`<text x="${x+w/2}" y="${y+14}" font-size="10" fill="#fff" text-anchor="middle">${m[t].n}</text>`:''}`;x+=w});
+  const ar=n?cl/n:0;sE+=`<text x="330" y="${y+14}" font-size="11.5" font-weight="700">${mb(m.chg)} MB</text><text x="400" y="${y+14}" font-size="11" fill="#6B7280">${m.FCR.dy+m.DCR.dy+m.ECN.dy+m.VO.dy} วัน</text><rect x="455" y="${y+6}" width="70" height="8" rx="4" fill="#E5E7EB"/><rect x="455" y="${y+6}" width="${70*ar}" height="8" rx="4" fill="#16A34A"/><text x="530" y="${y+14}" font-size="10.5">${Math.round(ar*100)}%</text></g>`});sE+='</svg>';
+ return`<section class="card"><div class="hdr"><div><h2>ทุกโครงการ — ติดตามหน้างาน</h2><div class="sub">มุมมองกราฟ · คลิกแท่ง จุด หรือช่องใดก็ได้เพื่อเปิดรายละเอียดโครงการ</div></div><span class="sp"></span>${viewSeg()}</div>
+ <div class="g g-2"><div><h3 class="ct">เอกสารที่ยังเปิด — 12 โครงการแรก</h3><div class="sub">ไม่รวมแบบ · น้ำเงิน = กำลังดำเนินการ · เหลือง = ส่งกลับแก้ · แดง = เกินกำหนด</div>${sA}</div>
+ <div><h3 class="ct">Cost & Time Risk Matrix</h3><div class="sub">เส้นแบ่ง = เปอร์เซ็นไทล์ที่ 70 ของทุกโครงการ · สีจุด = กลุ่มจากหน้า VP · แสดงชื่อ 6 โครงการที่หนักสุด</div>${sB}</div></div>
+ <div style="margin-top:18px"><h3 class="ct">ITP พร้อมใช้ & RFI ผ่านตามแผน — แยกสาขา ทุกโครงการ</h3><div class="sub">ITP: % พร้อมใช้ (เขียว ≥ 80% · เหลือง 50–79% · แดง < 50%) · RFI: % ที่ตรวจผ่านเทียบแผนถึงวันนี้ (เขียว ≥ 90% · เหลือง 70–89% · แดง < 70%) · – = ไม่มีงานหรือยังไม่ถึงแผน</div><div style="overflow-x:auto">${sC}</div></div>
+ <div class="g g-2" style="margin-top:18px"><div><h3 class="ct">Punchlist เปิดใหม่รายเดือน เทียบ Progress</h3><div class="sub">แท่ง = จำนวนที่เปิด (แกนซ้าย) · เส้นม่วง = Progress เฉลี่ย (ทึบ = จริง · ประ = แผน, แกนขวา)</div>${sD}${legend([['#DC2626','A — ต้องแก้ก่อนส่งมอบ'],['#F59E0B','B'],['#9CA3AF','C'],['#6D28D9','Progress %']])}</div>
+ <div><h3 class="ct">การเปลี่ยนแปลง — 8 โครงการที่กระทบต้นทุนมากสุด</h3><div class="sub">แท่ง = จำนวน FCR/DCR/ECN/VO · ตามด้วย Cost (MB) · Time (วัน) · Approval rate</div>${sE}${legend(CT.map(t=>[CC[t],t]))}</div></div></section>`}
+function pagePM(){const ms=list(),cs=new Set(ms.map(m=>m.c)),A=D.filter(d=>cs.has(d._c));
+ const itpD=DISC.map(k=>{const req=sum(ms.map(m=>m.itp[k].req)),ok=sum(ms.map(m=>m.itp[k].ok)),sub=sum(ms.map(m=>m.itp[k].sub));return{lab:k,seg:[[ok,'#16A34A','พร้อมใช้'],[sub-ok,'#F59E0B','รออนุมัติ/แก้ไข'],[req-sub,'#D0D5DD','ยังไม่ส่ง']],req,ok}});
+ const R=['ftp','fix','rej','ov'].map(k=>sum(ms.map(m=>m.rfi[k]))),RT=sum(R)||1,RL=['ผ่านครั้งแรก','ผ่านหลังแก้','ส่งกลับ/Reject','เกินกำหนด'],RC=['#16A34A','#86C99B','#F59E0B','#DC2626'];
+ const iss=['NCR','CAR','PUNCH','FCR','DCR','ECN','VO'].map(t=>{const x=A.filter(d=>d.DOCTYPE===t);return{lab:t==='PUNCH'?'Punchlist':t,seg:SK.map(k=>[x.filter(d=>d._s===k).length,SC[k],SN[k]]),n:x.length,mb:sum(x.map(d=>d._mb||0)),dy:sum(x.map(d=>d._dy||0))}});
+ const tr=(id,lab,o,key)=>`<tr><td class="l">${id}</td><td class="l">${lab}</td>${['tot','plan','sp','su','rem','apv','inp','pen'].map(k=>`<td>${fm(o[k])}</td>`).join('')}<td>${o.ovd?`<button class="lk" data-ovd="${key}">${o.ovd}</button>`:0}</td></tr>`;
+ const X=A.filter(d=>!S.dt||d.DOCTYPE===S.dt);
+ return`<div class="ph"><h1>PM — ติดตามหน้างานทุกโครงการ</h1><p>ITP → RFI → NCR/CAR → Change → Punchlist · คลิกแถวโครงการเพื่อเปิดรายละเอียดด้านขวา</p></div>
+ <div class="g g-3"><section class="card"><h2>ITP พร้อมใช้ แยกสาขา</h2><div class="sub">พร้อมใช้ = RET A/B หรือออก IFI แล้ว · % = พร้อมใช้ / ITP ที่ต้องมี</div>${hstack(itpD,Math.max(...itpD.map(r=>r.req)),{L:40,W:440,right:r=>Math.round(r.ok/r.req*100)+'%',aria:'ITP พร้อมใช้แยกสาขา'})}${legend([['#16A34A','พร้อมใช้'],['#F59E0B','รออนุมัติ/แก้'],['#D0D5DD','ยังไม่ส่ง']])}</section>
+ <section class="card"><h2>ผล RFI ที่ครบกำหนด (${RT})</h2><div class="sub">ตรวจผ่านครั้งแรกเทียบกับที่ต้องแก้ ถูกส่งกลับ และเกินกำหนด</div>
+  <svg viewBox="0 0 440 44" width="100%" role="img" aria-label="ผล RFI 4 ส่วน">${(()=>{let x=0;return R.map((v,i)=>{const w=v/RT*440,s=`<rect x="${x}" y="4" width="${w}" height="34" fill="${RC[i]}"><title>${RL[i]} ${v}</title></rect>${w>34?`<text x="${x+w/2}" y="26" font-size="12" font-weight="700" text-anchor="middle" fill="${i===1?'#14532D':'#fff'}">${Math.round(v/RT*100)}%</text>`:''}`;x+=w;return s}).join('')})()}</svg>
+  ${legend(RL.map((l,i)=>[RC[i],`${l} ${R[i]}`]))}<div class="mut" style="margin-top:6px">ผ่านครั้งแรกต่ำสุด: ${ms.slice().sort((a,b)=>a.rfi.ftpPct-b.rfi.ftpPct).slice(0,3).map(m=>`<b style="color:#18212F">${m.p.k}</b> ${Math.round(m.rfi.ftpPct*100)}%`).join(' · ')}</div></section>
+ <section class="card"><h2>ปัญหา & การเปลี่ยนแปลง แยกสถานะ</h2><div class="sub">สัดส่วนสถานะ (เต็มแท่ง = 100%) · ขวา = จำนวน · MB · วัน</div>${hstack(iss,0,{L:70,W:460,rw:150,norm:1,right:r=>`${r.n} · ${mb(r.mb)} MB · ${r.dy} ว.`,aria:'NCR CAR Punchlist และการเปลี่ยนแปลง แยกสถานะ'})}${legend(SK.map(k=>[SC[k],SN[k]]))}</section></div>
+ ${S.pmv==='chart'?pmCharts(ms):pmTable(ms)}
+ <section class="card"><div class="hdr"><div><h2>สถานะเอกสารแยก Discipline</h2><div class="sub">กดตัวเลข OVERDUE เพื่อดูรายการเอกสาร</div></div><span class="sp"></span>
+ <div class="seg">${[['','ทั้งหมด'],...GRP.map(g=>[g[0],g[0]==='DWG'?'Drawing':g[0]==='PUNCH'?'Punch':g[0]])].map(([k,n])=>`<button class="${(S.dt||'')===k?'on':''}" data-dt="${k}">${n}</button>`).join('')}</div></div>
+ <table><thead><tr><th class="l">DISC ID</th><th class="l">DISCIPLINE</th><th>TOTAL</th><th>PLAN</th><th>1st SUBMIT<br>(plan)</th><th>1st SUBMIT<br>(unplan)</th><th>REMAINING</th><th>APPROVE</th><th>IN PROCESS</th><th style="background:#F6B04A">PENDING</th><th style="background:#E8705F;color:#fff">OVERDUE</th></tr></thead><tbody>
+ ${tr('','<b>TOTAL</b>',cnt(X),'ALL')+[['CE','Civil'],['ME','Mechanical'],['EE','Electrical'],['GEN','EPS / General']].map(([k,n])=>tr('EX'+k,'Execution - '+n,cnt(X.filter(d=>d._d===k)),k)).join('')}</tbody></table></section>`}
+
+/* ================= แผงรายละเอียดโครงการ (ไม่ต้องเปลี่ยนหน้า) ================= */
+function drawer(c){const m=M(c),tg={c:'t-c',p:'t-p',w:'t-w',o:'t-o',r:''},KN={CE:'Civil',ME:'Mechanical',EE:'Electrical'};
+ const kc=x=>`<span class="kc s${x.s}" title="${x.nm} · แผน ${f2(x.plan)} · ${x.info}">${x.k}<small>${x.s==='r'?x.info.replace('ช้า ',''):x.s==='n'?f2(x.plan).slice(0,5):x.s==='a'?'ไม่ final':'IFC'}</small></span>`;
+ const crit=m.crit.filter(x=>x.l||linked(x.i).length).sort((a,b)=>b.l-a.l).slice(0,6),ovd=D.filter(d=>d._c===c&&d._s==='o'&&(S.pg!==2||d.DOCTYPE==='DWG')).sort((a,b)=>pd(a.DUEDATE)-pd(b.DUEDATE));
+ return`<div class="dh"><div><div class="mut">${c} · ${m.p.plant} · ${m.p.type} · งบ ${fm(m.p.budget)} MB</div><h2 id="dt" style="font-size:20px;margin:2px 0">${esc(m.p.n)}</h2><span class="q ${QN[m.quad][1]}">${QN[m.quad][0]}</span></div><span style="flex:1"></span><button class="btn" data-act="dx" aria-label="ปิดรายละเอียด">ปิด ✕</button></div>
+ <div class="db">
+ <div class="take" style="font-size:13px">${m.why}</div>
+ <h3>Progress ก่อสร้าง</h3><div>${pbar(m.p.ac,m.p.pl)} <b>${Math.round(m.p.ac*100)}%</b> <span class="mut">แผน ${Math.round(m.p.pl*100)}% (${m.gap>=0?'+':''}${Math.round(m.gap*100)}%)</span></div>
+ <div class="sec-eng"><h3>Engineering — แบบ ${m.p.mdl?'· MDL ✓':'· <b style="color:#DC2626">ยังไม่ส่ง MDL</b>'}</h3>
+ <table><thead><tr><th class="l">สาขา</th><th>ส่งแล้ว/แผน</th><th>IFC</th><th>ช้า</th><th>ไม่ final หน้างาน</th><th class="l">แบบสำคัญ</th></tr></thead><tbody>${DISC.map(k=>{const x=m.dw[k];return`<tr><td class="l"><b>${k}</b></td><td>${Math.round(x.pct*100)}%<span class="mut">/${Math.round(x.plPct*100)}%</span></td><td>${x.ifc}</td><td>${x.late}${x.lateD?` <span class="mut">(${x.lateD} ว.)</span>`:''}</td><td>${x.site}</td><td class="l"><span class="kd">${m.p.key[k].map(kc).join('')}</span></td></tr>`}).join('')}</tbody></table>
+ </div><div class="sec-exe"><h3>Execution — ITP · RFI</h3>
+ <table><thead><tr><th class="l">สาขา</th><th>ITP พร้อม/ต้องมี</th><th>RFI ผ่าน/แผน</th><th>RFI เกินกำหนด</th></tr></thead><tbody>${DISC.map(k=>`<tr><td class="l"><b>${k}</b></td><td>${m.itp[k].ok}/${m.itp[k].req} <span class="mut">(${Math.round(m.itp[k].pct*100)}%)</span></td><td>${m.rfi.d[k].ac}/${m.rfi.d[k].pl}</td><td>${m.rfi.d[k].ov}</td></tr>`).join('')}</tbody></table>
+ <div class="mut" style="margin:8px 0 4px">จุด Critical ใน ITP + RFI ที่เชื่อม (จับคู่จาก TITLE)</div>
+ <table><tbody>${crit.map(({i,l})=>{const r=linked(i);return`<tr><td class="l" style="width:70px">${l?`<b style="color:#DC2626">${l} วัน</b>`:'<span class="mut">ตามแผน</span>'}</td><td class="l" style="white-space:normal">${i.d} ${esc(i.title)} <span class="mut">(${i.lv==='H'?'Hold':'Witness'})</span></td><td class="l" style="white-space:normal">${r.length?r.map(d=>`<span class="tag ${tg[d._s]}" title="${esc(d.TITLE)}">${d.DOCID.split('-').slice(-1)[0]} ${SN[d._s]}</span>`).join(''):'<b style="color:#DC2626">ยังไม่มี RFI</b>'}</td></tr>`}).join('')}</tbody></table>
+ </div><div class="sec-iss"><h3>ปัญหา & การเปลี่ยนแปลง</h3>
+ <table><thead><tr><th class="l">ประเภท</th><th>ทั้งหมด</th><th>เปิด</th><th>เกินกำหนด</th><th>MB</th><th>วัน</th></tr></thead><tbody>${['NCR','CAR','FCR','DCR','ECN','VO','PUNCH'].map(t=>`<tr><td class="l">${t==='PUNCH'?`Punchlist <span class="mut">(A ${m.pun.A.open} · B ${m.pun.B.open} · C ${m.pun.C.open} เปิด)</span>`:t}</td><td>${m[t].n}</td><td>${m[t].open}</td><td>${m[t].ovd}</td><td>${mb(m[t].mb)}</td><td>${m[t].dy}</td></tr>`).join('')}</tbody></table>
+ </div><h3>เอกสารเกินกำหนด (${ovd.length})</h3>
+ <table><thead><tr><th class="l">DOC ID</th><th class="l">TITLE</th><th>DUE</th><th>เกิน (วัน)</th></tr></thead><tbody>${ovd.slice(0,12).map(d=>`<tr><td class="l">${d.DOCID}</td><td class="l" style="white-space:normal">${esc(d.TITLE)}</td><td>${d.DUEDATE}</td><td><b style="color:#DC2626">${dd(AS,pd(d.DUEDATE))}</b></td></tr>`).join('')}</tbody></table>${ovd.length>12?`<div class="mut">แสดง 12 จาก ${ovd.length} ฉบับ</div>`:''}
+ </div>`}
+function openDrawer(c){S.hl=c;S.dr=c;render();const el=document.getElementById('drawer');el.dataset.pg=S.pg;el.innerHTML=drawer(c);el.classList.add('open');document.getElementById('scrim').classList.add('open');el.querySelector('[data-act=dx]').focus()}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('scrim').classList.remove('open');const c=S.dr;S.dr=null;const t=c&&document.querySelector(`[data-open="${c}"]`);if(t)t.focus()}
+
+
+/* ================= render & events ================= */
+function sideNav(){const ic=['<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>','<path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/>','<path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/>'];
+ const ms=list(),dot={cf:'#EF4444',qr:'#38BDF8',dr:'#F59E0B',ct:'#22C55E'};
+ return`<div class="sb"><span class="logo">EPS</span>Construction Control</div><div class="grp">Dashboard</div>${PAGES.map((p,i)=>`<button class="${S.pg===i+1?'on':''}" data-pg="${i+1}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ic[i]}</svg>${p[0]}</button>`).join('')}
+ <div class="grp">โครงการ (${ms.length})</div><div class="plist">${ms.map(m=>`<button data-open="${m.c}"><i style="width:8px;height:8px;border-radius:50%;background:${dot[m.quad]};flex:none" aria-hidden="true"></i>${esc(m.p.k)}<span class="cnt">${m.ovd}</span></button>`).join('')}</div>`}
+function toggleNav(o){const sd=document.getElementById('side');S.nav=o;sd.classList.toggle('open',o);document.getElementById('scrim').classList.toggle('open',o||!!S.dr);document.querySelector('[data-act=nav]').setAttribute('aria-expanded',o);if(o){sd.innerHTML=sideNav();sd.querySelector('button').focus()}}
+function render(){document.getElementById('tabs').innerHTML=PAGES.map((p,i)=>`<button role="tab" aria-selected="${S.pg===i+1}" class="${S.pg===i+1?'on':''}" data-pg="${i+1}">${i+1}. ${p[0]}</button>`).join('');
+ const fp=document.getElementById('fp');fp.classList.toggle('open',S.f);fp.innerHTML=fpanel();document.querySelector('[data-act=f]').setAttribute('aria-expanded',S.f);document.querySelector('[data-act=f]').classList.toggle('on',!!(S.f||S.plant));
+ document.getElementById('app').innerHTML=[page1,page3,pagePM][S.pg-1]()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-pg],[data-act],[data-f],[data-open],[data-dt],[data-dk],[data-ovd],[data-pmv],[data-esel]');if(!t)return;const ds=t.dataset;if(ds.act==='nav'){toggleNav(!S.nav);return}if(S.nav&&(ds.open||ds.pg))toggleNav(false);if(ds.open){openDrawer(ds.open);return}if(ds.act==='dx'){closeDrawer();return}
+ if(ds.ovd!=null){openOvd(ds.ovd);return}if(ds.act==='mx'){document.getElementById('modal').classList.remove('open');return}
+ if(ds.pg){S.pg=+ds.pg;scrollTo(0,0)}else if(ds.act==='f')S.f=!S.f;else if(ds.act==='clr')S.plant=S.type=S.proj=null;
+ else if(ds.f){const k=ds.f;S[k]=S[k]===ds.v?null:ds.v;if(k==='plant')S.type=S.proj=null;if(k==='type')S.proj=null}
+ else if(ds.dt!=null)S.dt=ds.dt||null;else if(ds.dk)S.dk=ds.dk;else if(ds.pmv)S.pmv=ds.pmv;else if(ds.esel!=null)S.esel=ds.esel&&S.esel!==ds.esel?ds.esel:null;render()});
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('modal').classList.contains('open'))document.getElementById('modal').classList.remove('open');else if(S.nav)toggleNav(false);else if(S.dr)closeDrawer()}if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.open)openDrawer(e.target.dataset.open);if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.esel!=null){S.esel=S.esel===e.target.dataset.esel?null:e.target.dataset.esel;render()}});document.getElementById('scrim').addEventListener('click',()=>{if(S.nav)toggleNav(false);if(S.dr)closeDrawer()});
+document.getElementById('sort').addEventListener('change',e=>{S.sort=e.target.value;render()});
+render();
+</script></body></html>
