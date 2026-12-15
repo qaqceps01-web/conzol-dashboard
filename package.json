@@ -1,0 +1,33 @@
+{
+  "name": "eps-project-control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview --port 5180",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "data:check": "tsx --tsconfig tsconfig.json scripts/data-check.ts"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^7",
+    "@mui/material": "^7",
+    "@mui/x-charts": "^8",
+    "@mui/x-data-grid": "^8",
+    "dayjs": "^1.11.23",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.6",
+    "vite": "^6"
+  }
+}
