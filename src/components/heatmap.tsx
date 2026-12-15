@@ -46,7 +46,7 @@ const TONE: Record<Level, { bg: string; ink: string }> = {
   low: { bg: "success.dark", ink: "#FFFFFF" },
 };
 
-export function PortfolioHeatmap({ list, selected, onPick, height = 420, problems }: {
+export function PortfolioHeatmap({ list, selected, onPick, height = 294, problems }: {
   list: ProjectHealth[];
   selected?: string;
   onPick: (code: string) => void;
@@ -74,22 +74,22 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 420, problem
 
   return (
     <Box>
-    <Box ref={ref} role="group" aria-label="Portfolio heatmap: tile size = budget, colour = priority" sx={{ position: "relative", width: "100%", height, bgcolor: "navy.dark", borderRadius: "4px", overflow: "hidden" }}>
+    <Box ref={ref} role="group" aria-label="Portfolio heatmap: tile size = budget, colour = priority" sx={{ position: "relative", width: "100%", height, bgcolor: "navy.dark", borderRadius: "3px", overflow: "hidden" }}>
       {list.map((h) => {
         const r = rects[h.project.code];
         if (!r) return null;
         const lv = levelOf(h);
         const t = TONE[lv];
         const w = r.w - GAP, hh = r.h - GAP;
-        const roomy = w >= 110 && hh >= 100; // code + budget + lost + delay; smaller tiles: code + budget
-        const small = w >= 52 && hh >= 34;
+        const roomy = w >= 77 && hh >= 70; // code + budget + lost + delay; smaller tiles: code + budget
+        const small = w >= 36 && hh >= 24;
         const sel = selected === h.project.code;
         const probs = problems(h);
         return (
           <Tooltip
             key={h.project.code}
             title={
-              <Box sx={{ fontSize: 12.5, lineHeight: 1.5 }}>
+              <Box sx={{ fontSize: 9, lineHeight: 1.5 }}>
                 <b>{h.project.code}</b> · {h.project.name}<br />
                 Priority {LEVEL_LABEL[lv]} · งบ {h.project.budgetMB.toLocaleString()} MB<br />
                 เงินที่เสีย +{fmtMB(h.costTotal)} MB{probs.length ? ` · ${probs.map((p) => `${p.name} ${fmtMB(p.mb)}`).join(" · ")}` : ""}<br />
@@ -108,23 +108,23 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 420, problem
                 bgcolor: t.bg, color: t.ink, overflow: "hidden",
                 flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center",
                 p: roomy ? 1.5 : 0.25,
-                boxShadow: sel ? "inset 0 0 0 3px #FFFFFF, 0 10px 24px rgba(16,24,40,0.35)" : "none",
+                boxShadow: sel ? "inset 0 0 0 2px #FFFFFF, 0 7px 17px rgba(16,24,40,0.35)" : "none",
                 zIndex: sel ? 2 : 0, opacity: selected && !sel ? 0.5 : 1,
                 transition: "filter 140ms, box-shadow 220ms cubic-bezier(0.16,1,0.3,1)",
                 "&:hover": { filter: "brightness(1.08)" },
-                "&.Mui-focusVisible": { boxShadow: "inset 0 0 0 3px #FFFFFF" },
+                "&.Mui-focusVisible": { boxShadow: "inset 0 0 0 2px #FFFFFF" },
               }}
             >
               {small ? (
                 <>
-                  <Typography noWrap sx={{ maxWidth: "100%", fontSize: roomy ? Math.round(Math.min(25, Math.max(16, w / 12))) : w < 70 ? 10.5 : 11.5, fontWeight: 600, lineHeight: 1.2, color: "inherit", letterSpacing: roomy ? "0.01em" : 0 }}>{h.project.code}</Typography>
-                  <Typography noWrap sx={{ maxWidth: "100%", mt: roomy ? 0.75 : 0.25, fontSize: roomy ? Math.round(Math.min(25, Math.max(18, w /12))) : w < 70 ? 10.5 : 12, fontWeight: roomy ? 500 : 600, lineHeight: 1.15, color: "inherit", fontVariantNumeric: "tabular-nums" }}>
+                  <Typography noWrap sx={{ maxWidth: "100%", fontSize: roomy ? Math.round(Math.min(17.5, Math.max(11, w / 12))) : w < 49 ? 8 : 8, fontWeight: 600, lineHeight: 1.2, color: "inherit", letterSpacing: roomy ? "0.01em" : 0 }}>{h.project.code}</Typography>
+                  <Typography noWrap sx={{ maxWidth: "100%", mt: roomy ? 0.75 : 0.25, fontSize: roomy ? Math.round(Math.min(17.5, Math.max(12.5, w / 12))) : w < 49 ? 8 : 8.5, fontWeight: roomy ? 500 : 600, lineHeight: 1.15, color: "inherit", fontVariantNumeric: "tabular-nums" }}>
                     {roomy ? <Box component="span" sx={{ fontSize: "0.9em", fontWeight: 600, mr: 0.5 }}></Box> : null}
                     {h.project.budgetMB.toLocaleString()}
                     <Box component="span" sx={{ fontSize: roomy ? "0.8em" : "0.85em", fontWeight: 600, ml: 0.4 }}>MB</Box>
                   </Typography>
                   {roomy ? (
-                    <Box sx={{ mt: 0.75, fontSize: w < 150 ? 13 : 16, fontWeight: 550, lineHeight: 1.45, opacity: 0.92, fontVariantNumeric: "tabular-nums", maxWidth: "100%", "& > div": { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }}>
+                    <Box sx={{ mt: 0.75, fontSize: w < 105 ? 9 : 11, fontWeight: 550, lineHeight: 1.45, opacity: 0.92, fontVariantNumeric: "tabular-nums", maxWidth: "100%", "& > div": { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }}>
                       <div> + {fmtMB(h.costTotal)} MB</div>
                       <div>{h.behindDays ? `Delay ${h.behindDays} days` : "ตามแผน"}</div>
                     </Box>
@@ -140,7 +140,7 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 420, problem
       <Typography variant="caption" color="text.secondary">ขนาดช่อง = งบโครงการ · เสีย = เงินที่เสียไปจาก NCR · CAR · เอกสารเปลี่ยนแปลง · Rework · ช้า = จำนวนวันที่ช้ากว่าแผน ณ วันนี้</Typography>
       {(["high", "medium", "low"] as Level[]).map((lv) => (
         <Stack key={lv} direction="row" spacing={0.5} alignItems="center">
-          <Box sx={{ width: 12, height: 12, bgcolor: TONE[lv].bg }} />
+          <Box sx={{ width: 8, height: 8, bgcolor: TONE[lv].bg }} />
           <Typography variant="caption" color="text.secondary">{LEVEL_LABEL[lv]}</Typography>
         </Stack>
       ))}

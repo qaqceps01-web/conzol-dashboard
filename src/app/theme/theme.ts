@@ -45,7 +45,10 @@ export const theme = createTheme({
     },
     navy: { main: "#123E6B", dark: "#0A2547", light: "#EAF3FC", contrastText: "#FFFFFF" },
   },
-  shape: { borderRadius: 8 },
+  // Whole UI is drawn at 70% of the original size: spacing, breakpoints, corner radius and rem-based text follow.
+  spacing: 5.6,
+  breakpoints: { values: { xs: 0, sm: 420, md: 630, lg: 840, xl: 1075 } },
+  shape: { borderRadius: 6 },
   typography: {
     fontFamily: FONT,
     h3: { fontSize: "1.75rem", fontWeight: 700, lineHeight: 1.25 },
@@ -63,6 +66,7 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        html: { fontSize: "70%" },
         body: { WebkitFontSmoothing: "antialiased", fontVariantNumeric: "tabular-nums" },
         "*": { scrollbarWidth: "thin", scrollbarColor: "#98A2B3 transparent" },
         "::selection": { backgroundColor: "#CFE3F7", color: "#0A2547" },
@@ -70,9 +74,9 @@ export const theme = createTheme({
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: 6, fontWeight: 600, minHeight: 36 } },
+      styleOverrides: { root: { borderRadius: 6, fontWeight: 600, minHeight: 25 } },
     },
-    MuiToggleButton: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600, textTransform: "none", padding: "5px 12px" } } },
+    MuiToggleButton: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600, textTransform: "none", padding: "4px 8px" } } },
     MuiIconButton: { styleOverrides: { root: { borderRadius: 8 } } },
     MuiPaper: { defaultProps: { elevation: 0 }, styleOverrides: { rounded: { borderRadius: 10 } } },
     MuiCard: {
@@ -82,16 +86,16 @@ export const theme = createTheme({
     MuiChip: { styleOverrides: { root: { borderRadius: 6, fontWeight: 600 } } },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderColor: "#E4E7EC", padding: "8px 12px" },
+        root: { borderColor: "#E4E7EC", padding: "6px 8px" },
         head: { fontWeight: 600, color: "#475467", backgroundColor: "#F9FAFB", whiteSpace: "nowrap", fontSize: "0.8125rem" },
       },
     },
-    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, minHeight: 44 } } },
-    MuiTabs: { styleOverrides: { root: { minHeight: 44 } } },
+    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, minHeight: 31 } } },
+    MuiTabs: { styleOverrides: { root: { minHeight: 31 } } },
     MuiDialog: {
-      styleOverrides: { paper: { borderRadius: 12, boxShadow: "0 12px 32px rgba(16,24,40,0.18)" } },
+      styleOverrides: { paper: { borderRadius: 12, boxShadow: "0 8px 22px rgba(16,24,40,0.18)" } },
     },
-    MuiDrawer: { styleOverrides: { paper: { boxShadow: "0 12px 32px rgba(16,24,40,0.12)" } } },
+    MuiDrawer: { styleOverrides: { paper: { boxShadow: "0 8px 22px rgba(16,24,40,0.12)" } } },
     MuiTooltip: { styleOverrides: { tooltip: { backgroundColor: "#101828", fontSize: "0.8125rem" } } },
     MuiDataGrid: {
       defaultProps: { disableColumnMenu: true, density: "compact" },

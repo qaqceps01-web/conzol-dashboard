@@ -1,6 +1,6 @@
 import TimelineRoundedIcon from "@mui/icons-material/TimelineRounded";
 // VP Portfolio Overview. Content follows the owner's "1st page" draft (priority donut + list → document status →
-// submission vs plan → project register → progress vs plan); structure follows Halden (one navy hero, 16px cards,
+// submission vs plan → project register → progress vs plan); structure follows Halden (one navy hero, 11px cards,
 // pill tabs with counts). Every number comes from metrics.ts and drills down. No KPI/summary cards.
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import Box from "@mui/material/Box";
@@ -62,8 +62,8 @@ function LevelPill({ level }: { level: Level }) {
   const m = LEVEL_META[level];
   return (
     <Stack direction="row" spacing={0.75} alignItems="center" component="span" sx={{ display: "inline-flex", whiteSpace: "nowrap" }}>
-      <Box component="span" sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: m.color }} />
-      <Box component="span" sx={{ fontSize: 15.5, fontWeight: 700, color: m.fg }}>{LEVEL_LABEL[level]}</Box>
+      <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: m.color }} />
+      <Box component="span" sx={{ fontSize: 11, fontWeight: 700, color: m.fg }}>{LEVEL_LABEL[level]}</Box>
     </Stack>
   );
 }
@@ -79,7 +79,7 @@ function PriorityDonut({ list, level, onLevel }: { list: ProjectHealth[]; level:
   let start = 0;
   return (
     <Stack alignItems="center" spacing={2}>
-      <svg viewBox="0 0 180 180" width="100%" style={{ maxWidth: 310, aspectRatio: "1" }} role="img" aria-label={`Priority: ${LEVELS.map((l) => `${LEVEL_LABEL[l]} ${count(l)}`).join(", ")}`}>
+      <svg viewBox="0 0 180 180" width="100%" style={{ maxWidth: 217, aspectRatio: "1" }} role="img" aria-label={`Priority: ${LEVELS.map((l) => `${LEVEL_LABEL[l]} ${count(l)}`).join(", ")}`}>
         {LEVELS.map((l) => {
           const len = list.length ? (count(l) / list.length) * C : 0;
           const offset = -start;
@@ -97,8 +97,8 @@ function PriorityDonut({ list, level, onLevel }: { list: ProjectHealth[]; level:
             key={l} onClick={() => pick(l)} aria-pressed={level === l}
             sx={{ justifyContent: "flex-start", gap: 1, px: 1, py: 0.5, borderRadius: 2, bgcolor: level === l ? LEVEL_META[l].bg : "transparent", "&:hover": { bgcolor: "grey.50" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}
           >
-            <Box sx={{ width: 10, height: 10, borderRadius: 999, bgcolor: LEVEL_META[l].color, flexShrink: 0 }} />
-            <Typography sx={{ fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{LEVEL_LABEL[l]} {count(l)}</Typography>
+            <Box sx={{ width: 7, height: 7, borderRadius: 999, bgcolor: LEVEL_META[l].color, flexShrink: 0 }} />
+            <Typography sx={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap" }}>{LEVEL_LABEL[l]} {count(l)}</Typography>
             <Typography variant="caption" color="text.secondary" noWrap>{LEVEL_META[l].rule}</Typography>
           </ButtonBase>
         ))}
@@ -120,7 +120,7 @@ function problemsOf(h: ProjectHealth) {
 /** Punch items of one project (and optionally one category) in a dialog: the drill-down of the Punchlist column. */
 function PunchDialog({ q, onClose }: { q: { code: string; cat?: PunchCat } | null; onClose: () => void }) {
   const rows = q ? PUNCH.filter((p) => p.projectCode === q.code && (!q.cat || p.category === q.cat)) : [];
-  const head = { fontSize: 12.5, fontWeight: 600, color: "text.secondary", bgcolor: "grey.50" } as const;
+  const head = { fontSize: 9, fontWeight: 600, color: "text.secondary", bgcolor: "grey.50" } as const;
   return (
     <Dialog open={!!q} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -131,7 +131,7 @@ function PunchDialog({ q, onClose }: { q: { code: string; cat?: PunchCat } | nul
         <IconButton onClick={onClose} aria-label="Close"><CloseRoundedIcon /></IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ p: 0 }}>
-        <TableContainer sx={{ maxHeight: 480 }}>
+        <TableContainer sx={{ maxHeight: 336 }}>
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
@@ -141,12 +141,12 @@ function PunchDialog({ q, onClose }: { q: { code: string; cat?: PunchCat } | nul
             <TableBody>
               {rows.map((p) => (
                 <TableRow key={p.id}>
-                  <TableCell sx={{ fontFamily: "monospace", fontSize: 12.5 }}>{p.id}</TableCell>
+                  <TableCell sx={{ fontFamily: "monospace", fontSize: 9 }}>{p.id}</TableCell>
                   <TableCell>{p.category}</TableCell>
                   <TableCell>{p.discipline}</TableCell>
                   <TableCell>{fmtDate(p.raisedDate)}</TableCell>
                   <TableCell>
-                    <Box component="span" sx={{ color: p.passed ? "success.dark" : "warning.dark", fontSize: 13, fontWeight: 600 }}>{p.passed ? "Passed" : "Open"}</Box>
+                    <Box component="span" sx={{ color: p.passed ? "success.dark" : "warning.dark", fontSize: 9, fontWeight: 600 }}>{p.passed ? "Passed" : "Open"}</Box>
                   </TableCell>
                 </TableRow>
               ))}
@@ -187,11 +187,11 @@ const OWNER_ROWS: { label: string; discs: Discipline[] }[] = [
   { label: "EE", discs: ["EE"] },
 ];
 /** One line height and label width for every CE / ME / EE (and A / B / C) line, so they line up across columns. */
-const ownerLineSx = { height: 30, whiteSpace: "nowrap" } as const;
-const ownerLabelSx = { fontSize: 15.5, fontWeight: 600, color: "text.secondary", width: 26, flexShrink: 0 } as const;
+const ownerLineSx = { height: 21, whiteSpace: "nowrap" } as const;
+const ownerLabelSx = { fontSize: 11, fontWeight: 600, color: "text.secondary", width: 18, flexShrink: 0 } as const;
 /** Fixed slot for a count, so zeros and numbers share one axis. */
 const COUNT_W = 20;
-const rfiLineSx = { height: 30, display: "flex", alignItems: "center" } as const;
+const rfiLineSx = { height: 21, display: "flex", alignItems: "center" } as const;
 const rowLinkSx = { borderRadius: 1, px: 0.25, "&:hover": { bgcolor: "grey.100" } } as const;
 
 /** One line per owner: open count, then the overdue part in words. `label` shows CE/ME/EE in front. */
@@ -209,10 +209,10 @@ function OwnerCounts({ rows, list, label, onOpen }: {
           <Stack key={o.label} className="disc-line" direction="row" spacing={0.5} alignItems="center" sx={ownerLineSx}>
             {label ? <Typography sx={ownerLabelSx}>{o.label}</Typography> : null}
             {c.open ? (
-              <ButtonBase onClick={open("open")} aria-label={`${o.label} open ${c.open}`} sx={{ ...rowLinkSx, fontSize: 17, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, width: COUNT_W }}>{c.open}</ButtonBase>
-            ) : <Typography sx={{ fontSize: 17, color: "text.disabled", width: COUNT_W, textAlign: "center" }}>0</Typography>}
+              <ButtonBase onClick={open("open")} aria-label={`${o.label} open ${c.open}`} sx={{ ...rowLinkSx, fontSize: 12, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, width: COUNT_W }}>{c.open}</ButtonBase>
+            ) : <Typography sx={{ fontSize: 12, color: "text.disabled", width: COUNT_W, textAlign: "center" }}>0</Typography>}
             {c.overdue ? (
-              <ButtonBase onClick={open("overdue")} aria-label={`${o.label} overdue ${c.overdue}`} sx={{ ...rowLinkSx, fontSize: 15.5, fontWeight: 600, color: "error.dark" }}>OD {c.overdue}</ButtonBase>
+              <ButtonBase onClick={open("overdue")} aria-label={`${o.label} overdue ${c.overdue}`} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark" }}>OD {c.overdue}</ButtonBase>
             ) : null}
           </Stack>
         );
@@ -232,11 +232,11 @@ function OwnerImpact({ rows, list, onOpen }: { rows: typeof OWNER_ROWS; list: Is
           <Stack key={o.label} className="disc-line" direction="row" justifyContent="flex-end" alignItems="center" sx={ownerLineSx}>
             {mine.length ? (
               <ButtonBase onClick={(e) => { e.stopPropagation(); onOpen(o.label, mine); }} sx={{ ...rowLinkSx, fontVariantNumeric: "tabular-nums" }}>
-                <Typography component="span" sx={{ fontSize: 17, fontWeight: 700, width: 76, textAlign: "right" }}>{fmtMB(c.costMB)} MB</Typography>
-                <Typography component="span" sx={{ fontSize: 15.5, color: "text.secondary", width: 8, textAlign: "center" }}>·</Typography>
-                <Typography component="span" sx={{ fontSize: 15.5, color: "text.secondary", width: 40, textAlign: "right" }}>{c.delayDays} d</Typography>
+                <Typography component="span" sx={{ fontSize: 12, fontWeight: 700, width: 53, textAlign: "right" }}>{fmtMB(c.costMB)} MB</Typography>
+                <Typography component="span" sx={{ fontSize: 11, color: "text.secondary", width: 6, textAlign: "center" }}>·</Typography>
+                <Typography component="span" sx={{ fontSize: 11, color: "text.secondary", width: 28, textAlign: "right" }}>{c.delayDays} d</Typography>
               </ButtonBase>
-            ) : <Typography sx={{ fontSize: 17, color: "text.disabled", width: 76, textAlign: "right", mr: "50px" }}>—</Typography>}
+            ) : <Typography sx={{ fontSize: 12, color: "text.disabled", width: 53, textAlign: "right", mr: "35px" }}>—</Typography>}
           </Stack>
         );
       })}
@@ -255,12 +255,12 @@ function ItpRow({ d, ok, total, onClick }: { d: Discipline; ok: number; total: n
         <Tooltip title={`ITP ${d} อนุมัติ ${ok}/${total} (${Math.round(r * 100)}%) · เกณฑ์ ≥90% / ≥60%`}>
           <ButtonBase
             onClick={(e) => { e.stopPropagation(); onClick(); }}
-            sx={{ borderRadius: 1, px: 0.25, fontSize: 17, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", "&:hover": { bgcolor: "grey.100" } }}
+            sx={{ borderRadius: 1, px: 0.25, fontSize: 12, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", "&:hover": { bgcolor: "grey.100" } }}
           >
             {ok}/{total}
           </ButtonBase>
         </Tooltip>
-      ) : <Typography sx={{ fontSize: 14.5, color: "text.disabled" }}>—</Typography>}
+      ) : <Typography sx={{ fontSize: 10, color: "text.disabled" }}>—</Typography>}
     </Stack>
   );
 }
@@ -269,8 +269,8 @@ function ItpRow({ d, ok, total, onClick }: { d: Discipline; ok: number; total: n
 function Money({ mb, onClick }: { mb: number; onClick?: () => void }) {
   const body = (
     <Box sx={{ textAlign: "right", lineHeight: 1.25 }}>
-      <Typography sx={{ fontSize: 17.5, fontWeight: 700, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-        {fmtMB(mb)} <Box component="span" sx={{ fontSize: 15.5, fontWeight: 400, color: "text.secondary" }}>MB</Box>
+      <Typography sx={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        {fmtMB(mb)} <Box component="span" sx={{ fontSize: 11, fontWeight: 400, color: "text.secondary" }}>MB</Box>
       </Typography>
     </Box>
   );
@@ -330,7 +330,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
   useEffect(() => {
     if (picked) document.getElementById("projects-table")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [picked]);
-  const cellSx = { py: 1.75, px: 0.5, verticalAlign: "middle", fontSize: 17.5 } as const;
+  const cellSx = { py: 1.75, px: 0.5, verticalAlign: "middle", fontSize: 12 } as const;
 
   const row = (h: ProjectHealth) => {
     const code = h.project.code;
@@ -344,46 +344,46 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
       setIssues({ title: `${code} · ${owner} · ${name} · ${state === "overdue" ? "Overdue" : "Open"}`, rows });
     return (
       <TableRow key={code} hover onClick={() => openProject(code)} sx={{ cursor: "pointer", "&:hover td": { bgcolor: "grey.50" } }}>
-        <TableCell sx={{ ...cellSx, pl: group === "plant" ? 3.5 : 2.5, position: "sticky", left: 0, zIndex: 1, bgcolor: "background.paper", minWidth: 205, maxWidth: 220 }}>
+        <TableCell sx={{ ...cellSx, pl: group === "plant" ? 3.5 : 2.5, position: "sticky", left: 0, zIndex: 1, bgcolor: "background.paper", minWidth: 144, maxWidth: 154 }}>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Typography sx={{ fontSize: 18, fontWeight: 700, whiteSpace: "nowrap" }}>{code}</Typography>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap" }}>{code}</Typography>
             <LevelPill level={levelOf(h)} />
           </Stack>
-          <Typography color="text.secondary" component="div" sx={{ fontSize: 16.5, lineHeight: 1.4 }}>{h.project.name}</Typography>
-          <Typography sx={{ fontSize: 15, color: "text.secondary" }}>{group === "none" ? `${h.project.plant} · ${h.project.category} · ` : ""}PM {h.project.pm}</Typography>
+          <Typography color="text.secondary" component="div" sx={{ fontSize: 11.5, lineHeight: 1.4 }}>{h.project.name}</Typography>
+          <Typography sx={{ fontSize: 10.5, color: "text.secondary" }}>{group === "none" ? `${h.project.plant} · ${h.project.category} · ` : ""}PM {h.project.pm}</Typography>
         </TableCell>
         <TableCell align="right" sx={{ ...cellSx, fontVariantNumeric: "tabular-nums" }}>
-          <Typography sx={{ fontSize: 17.5, fontWeight: 600 }}>{h.project.budgetMB.toLocaleString()}</Typography>
+          <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{h.project.budgetMB.toLocaleString()}</Typography>
           {h.costTotal ? (
             <Tooltip title={`เงินที่เสียไป (NCR · CAR · FCR · DCR · ECN · VO · Rework) ${fmtMB(h.costTotal)} MB = ${h.costPct.toFixed(1)}% ของงบ${isCostly(h) ? ` · เกินเกณฑ์ ${COST_LIMIT}%` : ""}`}>
-              <Typography component="div" sx={{ fontSize: 15.5, fontWeight: 700, whiteSpace: "nowrap", color: isCostly(h) ? "error.dark" : "text.secondary" }}>
+              <Typography component="div" sx={{ fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", color: isCostly(h) ? "error.dark" : "text.secondary" }}>
                 +{fmtMB(h.costTotal)}
                 <Box component="span" sx={{ display: "block", fontWeight: 400 }}>({h.costPct.toFixed(1)}%)</Box>
               </Typography>
             </Tooltip>
           ) : null}
         </TableCell>
-        <TableCell sx={{ ...cellSx, minWidth: 140 }}>
+        <TableCell sx={{ ...cellSx, minWidth: 98 }}>
           <Box sx={{ mb: 0.6 }}>
-            <Typography sx={{ fontSize: 15.5, color: "text.secondary", whiteSpace: "nowrap" }}>
+            <Typography sx={{ fontSize: 11, color: "text.secondary", whiteSpace: "nowrap" }}>
               <b style={{ color: "inherit" }}>{h.actual.toFixed(0)}%</b> · แผน {h.plan.toFixed(0)}%
             </Typography>
           </Box>
           <PlanMeter actual={h.actual} plan={h.plan} tone={RAG_TONE[h.rag.d]} />
           <Box sx={{ mt: 0.5, textAlign: "right" }}>
-            <Typography sx={{ fontSize: 15, fontWeight: 700, whiteSpace: "nowrap", color: Math.abs(gap) < 0.05 ? "text.secondary" : gap > 0 ? "success.dark" : `${RAG_TONE[h.rag.d]}.dark` }}>
+            <Typography sx={{ fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap", color: Math.abs(gap) < 0.05 ? "text.secondary" : gap > 0 ? "success.dark" : `${RAG_TONE[h.rag.d]}.dark` }}>
               {Math.abs(gap) < 0.05 ? "0" : `${gap > 0 ? "+" : "−"}${Math.abs(gap).toFixed(1)}`} pts
             </Typography>
           </Box>
         </TableCell>
         <TableCell align="right" sx={{ ...cellSx, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-          <Typography sx={{ fontSize: 17.5, fontWeight: 600 }}>{fmtDate(h.project.finish)}</Typography>
+          <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{fmtDate(h.project.finish)}</Typography>
         </TableCell>
         <TableCell align="right" sx={{ ...cellSx, whiteSpace: "nowrap" }}>
           {h.behindDays ? (
-            <Typography sx={{ fontSize: 17.5, fontWeight: 700, color: isLate(h) ? "error.dark" : "warning.dark" }}>+{h.behindDays} d</Typography>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, color: isLate(h) ? "error.dark" : "warning.dark" }}>+{h.behindDays} d</Typography>
           ) : (
-            <Typography sx={{ fontSize: 16, fontWeight: 600, color: "success.dark" }}>On plan</Typography>
+            <Typography sx={{ fontSize: 11, fontWeight: 600, color: "success.dark" }}>On plan</Typography>
           )}
         </TableCell>
         <TableCell sx={cellSx}>
@@ -399,13 +399,13 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
                     <Tooltip title={`แบบ ${d} ส่งแล้ว ${s.submittedOfDue} จากแผน ${s.due} ฉบับ (${Math.round(s.pctVsPlan * 100)}%) · ${missing ? `ขาด ${missing}` : "ครบตามแผน"}`}>
                       <ButtonBase
                         onClick={(e) => { e.stopPropagation(); setDocs({ code, discipline: d, filter: isLateDrawing, label: "Drawings late vs MDL" }); }}
-                        sx={{ borderRadius: 1, px: 0.25, fontSize: 17, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", "&:hover": { bgcolor: "grey.100" } }}
+                        sx={{ borderRadius: 1, px: 0.25, fontSize: 12, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", "&:hover": { bgcolor: "grey.100" } }}
                         aria-label={`${d} drawings ${s.submittedOfDue} of ${s.due} planned, open late list`}
                       >
                         {s.submittedOfDue}/{s.due}
                       </ButtonBase>
                     </Tooltip>
-                  ) : <Typography sx={{ fontSize: 14.5, color: "text.disabled" }}>—</Typography>}
+                  ) : <Typography sx={{ fontSize: 10, color: "text.disabled" }}>—</Typography>}
                 </Stack>
               );
             })}
@@ -425,26 +425,26 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
               <Box sx={rfiLineSx}>
                 <ButtonBase
                   onClick={(e) => { e.stopPropagation(); setDocs({ code, filter: (d) => isRfi(d) && !!d.planDate && d.planDate <= AS_OF, label: "RFI due by plan" }); }}
-                  sx={{ ...rowLinkSx, "& .MuiTypography-root": { fontSize: 17.5 }, "& .MuiSvgIcon-root": { fontSize: 20 } }}
+                  sx={{ ...rowLinkSx, "& .MuiTypography-root": { fontSize: 12 }, "& .MuiSvgIcon-root": { fontSize: 14 } }}
                   aria-label={`RFI raised ${Math.round(ctl.pctRaised * 100)}% of plan, open list`}
                 >
                   <PctText pct={ctl.pctRaised} />
                 </ButtonBase>
               </Box>
               <Box sx={rfiLineSx}>
-                <Typography sx={{ fontSize: 15.5, color: "text.secondary", whiteSpace: "nowrap", px: 0.25 }}>{ctl.rfiSubmittedOfDue}/{ctl.rfiDue}</Typography>
+                <Typography sx={{ fontSize: 11, color: "text.secondary", whiteSpace: "nowrap", px: 0.25 }}>{ctl.rfiSubmittedOfDue}/{ctl.rfiDue}</Typography>
               </Box>
             </Stack>
-          ) : <Typography sx={{ fontSize: 15.5, color: "text.disabled" }}>—</Typography>}
+          ) : <Typography sx={{ fontSize: 11, color: "text.disabled" }}>—</Typography>}
         </TableCell>
         <TableCell sx={cellSx}>
           <Stack alignItems="flex-start">
-            <Box sx={{ ...rfiLineSx, "& button": { px: 0.25, py: 0, fontSize: 17.5 } }}>
+            <Box sx={{ ...rfiLineSx, "& button": { px: 0.25, py: 0, fontSize: 12 } }}>
               <CountButton v={ctl.rfiSubmitted} text={`${ctl.rfiApproved}/${ctl.rfiSubmitted}`} title={`RFI อนุมัติ ${Math.round(ctl.pctClosed * 100)}%`} onClick={() => setDocs({ code, filter: (d) => isRfi(d) && !!d.submitDate, label: "RFI raised" })} />
             </Box>
             <Box sx={rfiLineSx}>
               {ctl.rfiOverdue ? (
-                <ButtonBase onClick={(e) => { e.stopPropagation(); setDocs({ code, bucket: "overdue", filter: isRfi, label: "RFI overdue" }); }} sx={{ ...rowLinkSx, fontSize: 15.5, fontWeight: 600, color: "error.dark", whiteSpace: "nowrap" }}>
+                <ButtonBase onClick={(e) => { e.stopPropagation(); setDocs({ code, bucket: "overdue", filter: isRfi, label: "RFI overdue" }); }} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark", whiteSpace: "nowrap" }}>
                   OD {ctl.rfiOverdue}
                 </ButtonBase>
               ) : null}
@@ -472,20 +472,20 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
                 const tone = r >= 0.9 ? "success" : r >= 0.6 ? "warning" : "error";
                 return (
                   <Stack key={c.cat} className="disc-line" direction="row" spacing={0.75} alignItems="center" sx={ownerLineSx}>
-                    <Typography sx={{ ...ownerLabelSx, width: 18 }}>{c.cat}</Typography>
+                    <Typography sx={{ ...ownerLabelSx, width: 13 }}>{c.cat}</Typography>
                     {c.total ? (
                       <Tooltip title={`Cat ${c.cat} ผ่านแล้ว ${c.passed}/${c.total} (${Math.round(r * 100)}%) · คลิกดูรายการ`}>
-                        <ButtonBase onClick={(e) => { e.stopPropagation(); setPunch({ code, cat: c.cat }); }} sx={{ gap: 0.4, borderRadius: 1, px: 0.25, fontSize: 17, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", "&:hover": { bgcolor: "grey.100" } }}>
+                        <ButtonBase onClick={(e) => { e.stopPropagation(); setPunch({ code, cat: c.cat }); }} sx={{ gap: 0.4, borderRadius: 1, px: 0.25, fontSize: 12, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", "&:hover": { bgcolor: "grey.100" } }}>
                           {c.passed}/{c.total}
                         </ButtonBase>
                       </Tooltip>
-                    ) : <Typography sx={{ fontSize: 14.5, color: "text.disabled" }}>—</Typography>}
+                    ) : <Typography sx={{ fontSize: 10, color: "text.disabled" }}>—</Typography>}
                   </Stack>
                 );
               })}
             </Stack>
           ) : (
-            <Tooltip title="ยังไม่เริ่ม Punch walk (งานยังไม่ถึงช่วงตรวจรับ)"><Typography sx={{ fontSize: 15, color: "text.disabled", whiteSpace: "nowrap" }}>Not started</Typography></Tooltip>
+            <Tooltip title="ยังไม่เริ่ม Punch walk (งานยังไม่ถึงช่วงตรวจรับ)"><Typography sx={{ fontSize: 10.5, color: "text.disabled", whiteSpace: "nowrap" }}>Not started</Typography></Tooltip>
           )}
         </TableCell>
         <TableCell align="right" sx={{ ...cellSx, pr: 2.5 }}><Money mb={cs.rework} /></TableCell>
@@ -496,8 +496,8 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
   const groupRow = (key: string, label: ReactNode, l: ProjectHealth[], level: 1 | 2) => (
     <TableRow key={key}>
       <TableCell colSpan={COLS} sx={{ py: level === 1 ? 1 : 0.6, pl: level === 1 ? 2.5 : 3.5, bgcolor: level === 1 ? "primary.light" : "grey.50" }}>
-        <Stack direction="row" spacing={1.5} alignItems="baseline" useFlexGap sx={{ flexWrap: "wrap", position: "sticky", left: 20, width: "fit-content" }}>
-          <Typography sx={{ fontSize: 16 , fontWeight: 700, color: level === 1 ? "primary.main" : "text.primary" }}>{label}</Typography>
+        <Stack direction="row" spacing={1.5} alignItems="baseline" useFlexGap sx={{ flexWrap: "wrap", position: "sticky", left: 14, width: "fit-content" }}>
+          <Typography sx={{ fontSize: 11 , fontWeight: 700, color: level === 1 ? "primary.main" : "text.primary" }}>{label}</Typography>
           <Typography variant="caption" color="text.secondary">
             {l.length} โครงการ · งบ {l.reduce((a, h) => a + h.project.budgetMB, 0).toLocaleString()} MB · NCR/CAR เปิด {l.reduce((a, h) => a + h.openNcr + h.openCar, 0)} · เกินกำหนด {l.reduce((a, h) => a + overdueAll(h), 0)}
           </Typography>
@@ -524,17 +524,17 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
     });
   }
 
-  const headSx = { fontSize: 16, fontWeight: 600, lineHeight: 1.25, whiteSpace: "normal", letterSpacing: "0.03em", color: "#fff", bgcolor: "navy.main", py: 1, px: 0.5, borderColor: "rgba(255,255,255,0.18)" } as const;
+  const headSx = { fontSize: 11, fontWeight: 600, lineHeight: 1.25, whiteSpace: "normal", letterSpacing: "0.03em", color: "#fff", bgcolor: "navy.main", py: 1, px: 0.5, borderColor: "rgba(255,255,255,0.18)" } as const;
   return (
     <Box component="section" id="projects-table" aria-label="Projects" sx={{ scrollMarginTop: 80, bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: RADIUS, overflow: "hidden", height: "100%" }}>
       <Stack direction={{ xs: "column", lg: "row" }} spacing={1.5} justifyContent="space-between" alignItems={{ lg: "center" }} sx={{ px: 2.5, pt: 2, pb: 1.75 }}>
         <Box>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Typography component="h2" sx={{ fontSize: 20, fontWeight: 700 }}>Projects</Typography>
-            <Box component="span" sx={{ "& > span": { fontSize: 15 } }}><CountPill n={sortedAll.length} /></Box>
+            <Typography component="h2" sx={{ fontSize: 14, fontWeight: 700 }}>Projects</Typography>
+            <Box component="span" sx={{ "& > span": { fontSize: 10.5 } }}><CountPill n={sortedAll.length} /></Box>
             {picked ? <Chip size="small" color="primary" label={`แสดงเฉพาะ ${picked} · ดูทั้งหมด`} onClick={onClearPick} onDelete={onClearPick} /> : null}
           </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 15 }}>คลิกแถวเพื่อดูรายละเอียดโครงการ · คลิกตัวเลขเพื่อดูเอกสาร · ชี้หัวคอลัมน์เพื่อดูนิยาม</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10.5 }}>คลิกแถวเพื่อดูรายละเอียดโครงการ · คลิกตัวเลขเพื่อดูเอกสาร · ชี้หัวคอลัมน์เพื่อดูนิยาม</Typography>
         </Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} useFlexGap sx={{ flexWrap: "wrap" }}>
           <PillTabs
@@ -543,17 +543,17 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
             onChange={onLevel}
             items={[{ value: "all" as LevelFilter, label: "All", count: all.length }, ...LEVELS.map((l) => ({ value: l as LevelFilter, label: LEVEL_LABEL[l], count: all.filter((h) => levelOf(h) === l).length }))]}
           />
-          <TextField select size="small" label="Sort" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} sx={{ minWidth: 210, "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: 16 } }}>
+          <TextField select size="small" label="Sort" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} sx={{ minWidth: 147, "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: 11 } }}>
             {SORTS.map(([k, l]) => <MenuItem key={k} value={k}>{l}</MenuItem>)}
           </TextField>
-          <TextField select size="small" label="Group by" value={group} onChange={(e) => setGroup(e.target.value as "none" | "plant")} sx={{ minWidth: 180, "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: 16 } }}>
+          <TextField select size="small" label="Group by" value={group} onChange={(e) => setGroup(e.target.value as "none" | "plant")} sx={{ minWidth: 126, "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: 11 } }}>
             <MenuItem value="none">None</MenuItem>
             <MenuItem value="plant">Plant → Category</MenuItem>
           </TextField>
         </Stack>
       </Stack>
       <Box sx={{ overflowX: "auto", borderTop: 1, borderColor: "divider" }}>
-        <Table size="small" sx={{ minWidth: 1120, "& td": { borderColor: "divider" }, [GROUP_START_CELLS]: { pl: 1.25 }, [GROUP_BODY_CELLS]: { borderLeft: "2px solid", borderLeftColor: "grey.300" } }}>
+        <Table size="small" sx={{ minWidth: 784, "& td": { borderColor: "divider" }, [GROUP_START_CELLS]: { pl: 1.25 }, [GROUP_BODY_CELLS]: { borderLeft: "2px solid", borderLeftColor: "grey.300" } }}>
           <TableHead>
             <TableRow>
               <TableCell rowSpan={2} sx={{ ...headSx, bgcolor: "navy.dark", pl: 2.5, position: "sticky", left: 0, zIndex: 2, verticalAlign: "bottom" }}>Project name</TableCell>
@@ -580,9 +580,9 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
         component="div" count={sortedAll.length} page={pg} rowsPerPage={perPage} rowsPerPageOptions={[5, 10, 25]}
         onPageChange={(_, p) => setPage(p)} onRowsPerPageChange={(e) => { setPerPage(Number(e.target.value)); setPage(0); }}
         labelRowsPerPage="Rows per page"
-        sx={{ borderTop: 1, borderColor: "divider", "& .MuiTablePagination-toolbar": { minHeight: 52 }, "& p, & .MuiSelect-select": { fontSize: 16.5 } }}
+        sx={{ borderTop: 1, borderColor: "divider", "& .MuiTablePagination-toolbar": { minHeight: 36 }, "& p, & .MuiSelect-select": { fontSize: 11.5 } }}
       />
-      <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: 14.5, px: 2.5, py: 1.25, borderTop: 1, borderColor: "divider" }}>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: 10, px: 2.5, py: 1.25, borderTop: 1, borderColor: "divider" }}>
         OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: แผนและวันส่งมอบเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
         <br />Punchlist (ผ่านแล้ว / ทั้งหมด แยก A · B · C) เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งข้อมูล · เกณฑ์สี ITP / แบบ / Punch เป็นค่าตั้งต้น รอยืนยันกับ VP
       </Typography>
@@ -610,13 +610,13 @@ function ProgressVsPlan({ list, hint, selected }: { list: ProjectHealth[]; hint?
               sx={{ display: "block", width: "100%", textAlign: "left", py: 1.1, px: 1, mx: -1, borderRadius: 2, bgcolor: selected === h.project.code ? "primary.light" : undefined, "&:hover": { bgcolor: selected === h.project.code ? "primary.light" : "grey.50" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}
             >
               <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ mb: 0.75 }}>
-                <Typography sx={{ fontSize: 15.5, fontWeight: 700 }}>{h.project.code}</Typography>
+                <Typography sx={{ fontSize: 11, fontWeight: 700 }}>{h.project.code}</Typography>
                 <DeltaPill value={gap} unit="pts" />
               </Stack>
               <PlanMeter actual={h.actual} plan={h.plan} tone={RAG_TONE[h.rag.d]} />
               <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mt: 0.6 }}>
-                <Typography sx={{ fontSize: 13, color: "text.secondary" }}>จริง <b style={{ color: "inherit" }}>{h.actual.toFixed(0)}%</b> · แผน {h.plan.toFixed(0)}%</Typography>
-                <Typography sx={{ fontSize: 13, color: h.behindDays ? `${RAG_TONE[h.rag.d]}.dark` : "text.disabled" }}>{h.behindDays ? `ช้า ${h.behindDays} วัน` : "ตามแผน"}</Typography>
+                <Typography sx={{ fontSize: 9, color: "text.secondary" }}>จริง <b style={{ color: "inherit" }}>{h.actual.toFixed(0)}%</b> · แผน {h.plan.toFixed(0)}%</Typography>
+                <Typography sx={{ fontSize: 9, color: h.behindDays ? `${RAG_TONE[h.rag.d]}.dark` : "text.disabled" }}>{h.behindDays ? `ช้า ${h.behindDays} วัน` : "ตามแผน"}</Typography>
               </Stack>
             </ButtonBase>
           );
@@ -634,9 +634,9 @@ function ProjectDetail({ h, onClose }: { h: ProjectHealth | null; onClose: () =>
   const rows: DocRow[] = DISCIPLINES.map((d) => ({ key: d, label: d, sub: DISCIPLINE_NAME[d], projectCode: code, discipline: d, summary: summarizeDocs(docsOf([code], d)) })).filter((r) => r.summary.total > 0);
   const cs = costSplit(h);
   const fact = (k: string, v: ReactNode) => (
-    <Box sx={{ minWidth: 120 }}>
+    <Box sx={{ minWidth: 84 }}>
       <Typography variant="caption" color="text.secondary" component="div">{k}</Typography>
-      <Typography component="div" sx={{ fontSize: 14, fontWeight: 600 }}>{v}</Typography>
+      <Typography component="div" sx={{ fontSize: 10, fontWeight: 600 }}>{v}</Typography>
     </Box>
   );
   return (

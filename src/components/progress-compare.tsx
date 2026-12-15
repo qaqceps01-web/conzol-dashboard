@@ -88,13 +88,13 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
       filter: (d) => codes.includes(d.projectCode) && !!d.planDate && (actual ? !!d.submitDate && d.submitDate <= b.to : d.planDate <= b.to),
     });
 
-  const cellSx = { px: 0.75, py: 0.5, fontSize: 12.5, fontVariantNumeric: "tabular-nums", borderRight: 1, borderRightColor: "divider", minWidth: 52 } as const;
+  const cellSx = { px: 0.75, py: 0.5, fontSize: 9, fontVariantNumeric: "tabular-nums", borderRight: 1, borderRightColor: "divider", minWidth: 36 } as const;
   const stickySx = { ...cellSx, position: "sticky", zIndex: 1, bgcolor: "background.paper", whiteSpace: "nowrap" } as const;
-  const headSx = { ...cellSx, bgcolor: "navy.main", color: "#fff", fontWeight: 700, fontSize: 11.5, borderRightColor: "rgba(255,255,255,0.18)", whiteSpace: "nowrap" } as const;
+  const headSx = { ...cellSx, bgcolor: "navy.main", color: "#fff", fontWeight: 700, fontSize: 8, borderRightColor: "rgba(255,255,255,0.18)", whiteSpace: "nowrap" } as const;
 
   const link = (b: CompareBucket, v: number | null, actual: boolean) =>
     v == null ? <Box component="span" sx={{ color: "text.disabled" }}>—</Box> : (
-      <ButtonBase onClick={() => openDocs(b, actual)} sx={{ fontSize: 12.5, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 1, px: 0.25 }}>{pct(v)}</ButtonBase>
+      <ButtonBase onClick={() => openDocs(b, actual)} sx={{ fontSize: 9, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 1, px: 0.25 }}>{pct(v)}</ButtonBase>
     );
   const delta = (v: number | null) => <Box component="span" sx={{ fontWeight: 700, color: gapColor(v) }}>{signed(v)}</Box>;
   const rows: { group: string; color?: string; items: { label: string; cell: (b: CompareBucket) => React.ReactNode }[] }[] = [
@@ -118,16 +118,16 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
         <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.docs }}>เอกสาร {pct(now.docs.actual)}</Box> · {behind(docGap)}</Typography>
       </Stack>
 
-      <Box sx={{ overflowX: "auto" }}><Box sx={{ minWidth: 700 }}>
+      <Box sx={{ overflowX: "auto" }}><Box sx={{ minWidth: 490 }}>
         <ChartContainer
           height={curvesOnly ? 320 : 400}
           skipAnimation
-          margin={{ left: 4, right: 4, top: 16, bottom: 4 }}
+          margin={{ left: 3, right: 3, top: 11, bottom: 3 }}
           xAxis={[{ id: "period", scaleType: "band", data: data.map((b) => b.label), categoryGapRatio: 0.35, barGapRatio: 0.08 }]}
           yAxis={[
-            { id: "pct", position: "left", width: 64, min: 0, max: 100, label: "Cumulative (%)", valueFormatter: (v: number) => `${v}%` },
+            { id: "pct", position: "left", width: 45, min: 0, max: 100, label: "Cumulative (%)", valueFormatter: (v: number) => `${v}%` },
             // Head room keeps the monthly bars in the lower part, under the curves.
-            ...(curvesOnly ? [] : [{ id: "per", position: "right" as const, width: 62, min: 0, max: Math.max(4, ...data.map((b) => Math.max(b.per.plan, b.per.submitted ?? 0))) * 2, label: "Monthly (docs)" }]),
+            ...(curvesOnly ? [] : [{ id: "per", position: "right" as const, width: 43, min: 0, max: Math.max(4, ...data.map((b) => Math.max(b.per.plan, b.per.submitted ?? 0))) * 2, label: "Monthly (docs)" }]),
           ]}
           series={[
             ...(curvesOnly ? [] : [
@@ -145,7 +145,7 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
           <ChartsGrid horizontal />
           <BarPlot />
           <LinePlot />
-          <ChartsReferenceLine x={now.label} lineStyle={{ strokeDasharray: "3 4" }} label="This month" labelStyle={{ fontSize: 11 }} labelAlign="start" />
+          <ChartsReferenceLine x={now.label} lineStyle={{ strokeDasharray: "3 4" }} label="This month" labelStyle={{ fontSize: 7.5 }} labelAlign="start" />
           <ChartsAxisHighlight x="band" />
           <ChartsXAxis axisId="period" />
           <ChartsYAxis axisId="pct" />
@@ -157,7 +157,7 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
       <Stack direction="row" spacing={2.5} useFlexGap sx={{ flexWrap: "wrap", mt: 1, mb: 1.5 }}>
         {lines.map((l) => (
           <Stack key={l.id} direction="row" spacing={0.75} alignItems="center">
-            <Box sx={{ width: 22, borderTop: "3px", borderStyle: l.dashed ? "dashed" : "solid", borderColor: l.color }} />
+            <Box sx={{ width: 15, borderTop: "2px", borderStyle: l.dashed ? "dashed" : "solid", borderColor: l.color }} />
             <Typography variant="caption" color="text.secondary">{l.label}</Typography>
             <Typography variant="caption" sx={{ fontWeight: 700 }}>{pct(l.now)}</Typography>
           </Stack>
@@ -176,8 +176,8 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
           <TableBody>
             {rows.map((g) => g.items.map((item, i) => (
               <TableRow key={g.group + item.label}>
-                {i === 0 ? <TableCell rowSpan={g.items.length} sx={{ ...stickySx, left: 0, fontWeight: 700, width: 112, minWidth: 112, color: g.color }}>{g.group}</TableCell> : null}
-                <TableCell sx={{ ...stickySx, left: 112, color: "text.secondary", width: 96, minWidth: 96 }}>{item.label}</TableCell>
+                {i === 0 ? <TableCell rowSpan={g.items.length} sx={{ ...stickySx, left: 0, fontWeight: 700, width: 78, minWidth: 78, color: g.color }}>{g.group}</TableCell> : null}
+                <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary", width: 67, minWidth: 67 }}>{item.label}</TableCell>
                 {data.map((b) => <TableCell key={b.label} align="right" sx={cellSx}>{item.cell(b)}</TableCell>)}
               </TableRow>
             )))}

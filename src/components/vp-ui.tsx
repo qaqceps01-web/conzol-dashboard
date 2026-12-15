@@ -12,7 +12,7 @@ import { alpha, useTheme } from "@mui/material/styles";
 import type { SxProps, Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
-export const RADIUS = "16px";
+export const RADIUS = "11px";
 
 /** Small neutral count next to a card title ("Projects 12"). */
 export function CountPill({ n, dark }: { n: number | string; dark?: boolean }) {
@@ -20,7 +20,7 @@ export function CountPill({ n, dark }: { n: number | string; dark?: boolean }) {
     <Box
       component="span"
       sx={{
-        px: 1, py: 0.125, borderRadius: 999, fontSize: 12, fontWeight: 600, lineHeight: "20px",
+        px: 1, py: 0.125, borderRadius: 999, fontSize: 8.5, fontWeight: 600, lineHeight: "14px",
         bgcolor: dark ? alpha("#fff", 0.1) : "grey.100", color: dark ? alpha("#fff", 0.75) : "text.secondary",
         fontVariantNumeric: "tabular-nums",
       }}
@@ -30,7 +30,7 @@ export function CountPill({ n, dark }: { n: number | string; dark?: boolean }) {
   );
 }
 
-/** White card with a 16px radius, a hairline border, a title row (title · count · action) and a Thai hint line. */
+/** White card with a 11px radius, a hairline border, a title row (title · count · action) and a Thai hint line. */
 export function VCard({ title, count, hint, action, children, pad = 2.5, sx }: {
   title: string; count?: number | string; hint?: ReactNode; action?: ReactNode; children: ReactNode; pad?: number; sx?: SxProps<Theme>;
 }) {
@@ -43,7 +43,7 @@ export function VCard({ title, count, hint, action, children, pad = 2.5, sx }: {
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="space-between" alignItems={{ sm: "flex-start" }} sx={{ px: pad, pt: pad - 0.5, pb: 1.5 }}>
         <Box sx={{ minWidth: 0 }}>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, lineHeight: 1.4 }}>{title}</Typography>
+            <Typography component="h2" sx={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.4 }}>{title}</Typography>
             {count !== undefined ? <CountPill n={count} /> : null}
           </Stack>
           {hint ? <Typography variant="body2" color="text.secondary" component="div" sx={{ mt: 0.25 }}>{hint}</Typography> : null}
@@ -73,7 +73,7 @@ export function PillTabs<T extends string>({ value, onChange, items, dark, label
             aria-selected={on}
             onClick={() => onChange(it.value)}
             sx={{
-              px: 2.25, py: 1, fontSize: 16, fontWeight: on ? 700 : 600, gap: 0.75, whiteSpace: "nowrap",
+              px: 2.25, py: 1, fontSize: 11, fontWeight: on ? 700 : 600, gap: 0.75, whiteSpace: "nowrap",
               borderLeft: i ? 1 : 0, borderColor: line,
               color: dark ? (on ? "#fff" : alpha("#fff", 0.65)) : on ? "primary.main" : "text.secondary",
               bgcolor: on ? (dark ? alpha("#fff", 0.16) : "primary.light") : "transparent",
@@ -103,8 +103,8 @@ export function DeltaPill({ value, unit, upIsGood = true, suffix, dark }: { valu
   const fg = good === null ? (dark ? alpha("#fff", 0.75) : theme.palette.text.secondary) : good ? (dark ? "#7EE2A8" : theme.palette.success.dark) : dark ? "#FFA4A4" : theme.palette.error.dark;
   const bg = good === null ? (dark ? alpha("#fff", 0.08) : theme.palette.grey[100]) : good ? (dark ? alpha("#16A34A", 0.22) : theme.palette.success.light) : dark ? alpha("#DC2626", 0.25) : theme.palette.error.light;
   return (
-    <Stack direction="row" spacing={0.5} alignItems="center" component="span" sx={{ display: "inline-flex", px: 1, py: 0.25, borderRadius: 999, bgcolor: bg, color: fg, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap" }}>
-      <Icon sx={{ fontSize: 15 }} />
+    <Stack direction="row" spacing={0.5} alignItems="center" component="span" sx={{ display: "inline-flex", px: 1, py: 0.25, borderRadius: 999, bgcolor: bg, color: fg, fontSize: 9.5, fontWeight: 600, whiteSpace: "nowrap" }}>
+      <Icon sx={{ fontSize: 10.5 }} />
       <span>{flat ? "0" : `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}`} {unit}</span>
       {suffix ? <Box component="span" sx={{ fontWeight: 400, opacity: 0.85 }}>{suffix}</Box> : null}
     </Stack>
@@ -114,7 +114,7 @@ export function DeltaPill({ value, unit, upIsGood = true, suffix, dark }: { valu
 export interface Part { key: string; label: string; value: number; color: string; ink: "light" | "dark" }
 
 /**
- * One whole split into parts. Tall (28px) prints each share inside its block when it fits; thin (8px) prints nothing.
+ * One whole split into parts. Tall (20px) prints each share inside its block when it fits; thin (6px) prints nothing.
  * 2px surface gap between blocks; every block has a hover/focus tooltip with name, count and share.
  */
 export function SegmentedBar({ parts, tall, onPart, label }: { parts: Part[]; tall?: boolean; onPart?: (key: string) => void; label: string }) {
@@ -126,7 +126,7 @@ export function SegmentedBar({ parts, tall, onPart, label }: { parts: Part[]; ta
       <Box role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${p.value}`).join(", ")}`} sx={{ display: "flex", gap: "2px", height: tall ? 28 : 8, width: "100%" }}>
         {total ? parts.filter((p) => p.value > 0).map((p) => (
           <Tooltip key={p.key} title={`${p.label} · ${p.value.toLocaleString()} (${Math.round((p.value / total) * 100)}%)`}>
-            <Box sx={{ flexGrow: p.value, flexBasis: 0, minWidth: 3, bgcolor: p.color, borderRadius: tall ? "4px" : "999px" }} />
+            <Box sx={{ flexGrow: p.value, flexBasis: 0, minWidth: 2, bgcolor: p.color, borderRadius: tall ? "3px" : "699px" }} />
           </Tooltip>
         )) : <Box sx={{ flex: 1, borderRadius: 999, bgcolor: "grey.100" }} />}
       </Box>
@@ -138,7 +138,7 @@ export function SegmentedBar({ parts, tall, onPart, label }: { parts: Part[]; ta
       {shown.map((p, i) => {
         const share = p.value / total;
         const fits = tall && share >= 0.075;
-        const r = tall ? "4px" : "999px";
+        const r = tall ? "3px" : "699px";
         return (
           <Tooltip key={p.key} title={`${p.label} · ${p.value.toLocaleString()} (${Math.round(share * 100)}%)`}>
             <ButtonBase
@@ -146,9 +146,9 @@ export function SegmentedBar({ parts, tall, onPart, label }: { parts: Part[]; ta
               onClick={(e) => { e.stopPropagation(); onPart?.(p.key); }}
               aria-label={`${p.label} ${p.value} (${Math.round(share * 100)}%)`}
               sx={{
-                flexGrow: p.value, flexBasis: 0, minWidth: 3, bgcolor: p.color, justifyContent: "flex-start", pl: fits ? 1 : 0,
+                flexGrow: p.value, flexBasis: 0, minWidth: 2, bgcolor: p.color, justifyContent: "flex-start", pl: fits ? 1 : 0,
                 borderRadius: tall ? r : i === 0 && shown.length === 1 ? r : i === 0 ? `${r} 0 0 ${r}` : i === shown.length - 1 ? `0 ${r} ${r} 0` : 0,
-                color: p.ink === "light" ? "#fff" : "#18212F", fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums",
+                color: p.ink === "light" ? "#fff" : "#18212F", fontSize: 8.5, fontWeight: 600, fontVariantNumeric: "tabular-nums",
                 transition: "filter 140ms", "&:hover": { filter: "brightness(1.08)" },
                 "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 1 },
                 "&.Mui-disabled": { pointerEvents: "auto" },
@@ -172,9 +172,9 @@ export function PartLegend({ parts, onPart }: { parts: Part[]; onPart?: (key: st
           key={p.key}
           disabled={!onPart || !p.value}
           onClick={() => onPart?.(p.key)}
-          sx={{ gap: 0.75, px: 0.75, py: 0.25, borderRadius: 1, fontSize: 12.5, color: "text.secondary", "&:hover": { bgcolor: "grey.100" }, "&.Mui-disabled": { opacity: p.value ? 1 : 0.5 } }}
+          sx={{ gap: 0.75, px: 0.75, py: 0.25, borderRadius: 1, fontSize: 9, color: "text.secondary", "&:hover": { bgcolor: "grey.100" }, "&.Mui-disabled": { opacity: p.value ? 1 : 0.5 } }}
         >
-          <Box sx={{ width: 10, height: 10, borderRadius: "3px", bgcolor: p.color }} />
+          <Box sx={{ width: 7, height: 7, borderRadius: "2px", bgcolor: p.color }} />
           {p.label}
           <Box component="span" sx={{ color: "text.primary", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{p.value.toLocaleString()}</Box>
         </ButtonBase>
@@ -186,7 +186,7 @@ export function PartLegend({ parts, onPart }: { parts: Part[]; onPart?: (key: st
 /** Thin meter: fill tone carries severity, track is the light step of the same tone, navy tick = plan today. */
 export function PlanMeter({ actual, plan, tone }: { actual: number; plan: number; tone: "success" | "warning" | "error" }) {
   return (
-    <Box sx={{ position: "relative", height: 6, borderRadius: 999, bgcolor: `${tone}.light` }}>
+    <Box sx={{ position: "relative", height: 4, borderRadius: 999, bgcolor: `${tone}.light` }}>
       <Box sx={{ position: "absolute", inset: 0, width: `${Math.min(100, actual)}%`, bgcolor: `${tone}.main`, borderRadius: 999 }} />
       <Tooltip title={`แผน ณ วันนี้ ${plan.toFixed(0)}%`}>
         <Box sx={{ position: "absolute", top: -4, bottom: -4, left: `calc(${Math.min(100, plan)}% - 1px)`, width: 2, borderRadius: 1, bgcolor: "navy.dark" }} />

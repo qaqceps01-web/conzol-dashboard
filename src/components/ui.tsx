@@ -74,7 +74,7 @@ export function KpiCard({ label, value, unit, sub, tone = "muted", to, icon }: {
         <Typography variant="metric">{value}</Typography>
         {unit ? <Typography color="text.secondary">{unit}</Typography> : null}
       </Stack>
-      <Typography variant="body2" sx={{ color: subColor, mt: 0.5, minHeight: 21 }}>{sub ?? ""}</Typography>
+      <Typography variant="body2" sx={{ color: subColor, mt: 0.5, minHeight: 15 }}>{sub ?? ""}</Typography>
     </Box>
   );
   return (
@@ -98,9 +98,9 @@ export function RagChip({ rag, label, tip }: { rag: Rag; label?: string; tip?: s
   const chip = (
     <Chip
       size="small"
-      icon={<Icon style={{ fontSize: 15, color: theme.palette[m.key].dark }} />}
+      icon={<Icon style={{ fontSize: 10.5, color: theme.palette[m.key].dark }} />}
       label={label ?? m.label}
-      sx={{ bgcolor: theme.palette[m.key].light, color: theme.palette[m.key].dark, height: 24 }}
+      sx={{ bgcolor: theme.palette[m.key].light, color: theme.palette[m.key].dark, height: 17 }}
     />
   );
   return tip ? <Tooltip title={tip}>{chip}</Tooltip> : chip;
@@ -112,7 +112,7 @@ export function TypeChip({ type }: { type: CostSource }) {
     <Chip
       size="small"
       label={type}
-      sx={{ height: 22, bgcolor: `${c}1A`, color: c, border: `1px solid ${c}55`, fontWeight: 700, letterSpacing: 0.3 }}
+      sx={{ height: 15, bgcolor: `${c}1A`, color: c, border: `1px solid ${c}55`, fontWeight: 700, letterSpacing: 0.3 }}
     />
   );
 }
@@ -127,13 +127,13 @@ export function IssueStatusChip({ status, overdue }: { status: IssueStatus; over
     Rejected: { bg: theme.palette.grey[100], fg: theme.palette.text.secondary },
   };
   const m = overdue ? { bg: theme.palette.error.light, fg: theme.palette.error.dark } : map[status];
-  return <Chip size="small" label={overdue ? `${status} · overdue` : status} sx={{ height: 22, bgcolor: m.bg, color: m.fg }} />;
+  return <Chip size="small" label={overdue ? `${status} · overdue` : status} sx={{ height: 15, bgcolor: m.bg, color: m.fg }} />;
 }
 
 /** Thin labelled progress bar with an optional plan marker. */
-export function ProgressBar({ actual, plan, width = 120 }: { actual: number; plan?: number; width?: number }) {
+export function ProgressBar({ actual, plan, width = 84 }: { actual: number; plan?: number; width?: number }) {
   return (
-    <Box sx={{ position: "relative", width, height: 8, bgcolor: "grey.200", borderRadius: 999 }}>
+    <Box sx={{ position: "relative", width, height: 6, bgcolor: "grey.200", borderRadius: 999 }}>
       <Box sx={{ position: "absolute", inset: 0, width: `${Math.min(100, actual)}%`, bgcolor: "navy.main", borderRadius: 999 }} />
       {plan !== undefined ? (
         <Box sx={{ position: "absolute", top: -3, bottom: -3, left: `calc(${Math.min(100, plan)}% - 1px)`, width: 2, bgcolor: "error.main" }} />
@@ -147,7 +147,7 @@ export function Legend({ items }: { items: { label: string; color: string; dashe
     <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap", mt: 1 }}>
       {items.map((i) => (
         <Stack key={i.label} direction="row" spacing={0.75} alignItems="center">
-          <Box sx={{ width: 14, height: i.dashed ? 0 : 10, borderRadius: 0.5, bgcolor: i.dashed ? "transparent" : i.color, borderTop: i.dashed ? `2px dashed ${i.color}` : undefined }} />
+          <Box sx={{ width: 10, height: i.dashed ? 0 : 10, borderRadius: 0.5, bgcolor: i.dashed ? "transparent" : i.color, borderTop: i.dashed ? `2px dashed ${i.color}` : undefined }} />
           <Typography variant="caption" color="text.secondary">{i.label}</Typography>
         </Stack>
       ))}

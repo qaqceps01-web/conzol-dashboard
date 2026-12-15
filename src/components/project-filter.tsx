@@ -65,7 +65,7 @@ export function ProjectFilter({ projects, value, count, onApply }: {
         open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{
-          paper: { role: "dialog", "aria-label": "Filter projects", sx: { width: 400, maxWidth: "calc(100vw - 32px)", mt: 1, borderRadius: 4, overflow: "hidden" } },
+          paper: { role: "dialog", "aria-label": "Filter projects", sx: { width: 280, maxWidth: "calc(100vw - 22px)", mt: 1, borderRadius: 4, overflow: "hidden" } },
           transition: { onEntered: () => input.current?.focus() },
         }}
       >
@@ -82,11 +82,11 @@ export function ProjectFilter({ projects, value, count, onApply }: {
           <Typography variant="body2" sx={{ fontWeight: 700, flexGrow: 1 }}>Select all</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ pr: 1, fontVariantNumeric: "tabular-nums" }}>{draft.length}/{all.length}</Typography>
         </Stack>
-        <List dense disablePadding sx={{ maxHeight: "min(380px, 45vh)", overflowY: "auto" }}>
+        <List dense disablePadding sx={{ maxHeight: "min(266px, 45vh)", overflowY: "auto" }}>
           {found.map((p) => (
             <ListItemButton key={p.code} role="checkbox" aria-checked={draft.includes(p.code)} onClick={() => toggle(p.code)} sx={{ px: 1.5, py: 0.5, gap: 1 }}>
               <Checkbox size="small" tabIndex={-1} checked={draft.includes(p.code)} inputProps={{ "aria-hidden": true }} />
-              <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: dotColor(p.code), flexShrink: 0 }} />
+              <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: dotColor(p.code), flexShrink: 0 }} />
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>{p.code}</Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>{p.name}</Typography>

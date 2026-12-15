@@ -99,3 +99,8 @@ to that project only (click again or use the chip to show all).
   (cost % + MB + days, not counts) · Change open · Change impact (MB · days per CE/ME/EE, like NCR/CAR) · Punchlist A/B/C passed/total, then Rework cost last (owner swapped them). Punchlist is MOCK (`PUNCH` in seed,
   labelled on screen until a punch register is connected; opens `PunchDialog`).
 - Hero chart colours: `HERO_CHART` in theme.ts (validated on the navy surface). Plan = grey baseline, no dual axis.
+
+## UI scale (owner, Dec 2026)
+The whole UI is built at 70% of the earlier size so it looks right at browser 100%: theme `spacing: 5.6`, breakpoints ×0.7,
+`html { font-size: 70% }` (rem scales), and px literals in components ×0.7. Do NOT use CSS `zoom` (it breaks MUI
+Popover/Tooltip positions). Write new sizes already at this scale.

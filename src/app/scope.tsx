@@ -104,7 +104,7 @@ function Group({ title, items, selected, onToggle, onClear }: {
           <Typography variant="caption" color="text.disabled">All</Typography>
         )}
       </Stack>
-      <Stack sx={{ maxHeight: 320, overflow: "auto", pr: 0.5 }}>
+      <Stack sx={{ maxHeight: 224, overflow: "auto", pr: 0.5 }}>
         {items.map((i) => (
           <FormControlLabel
             key={i.value}
@@ -158,7 +158,7 @@ export function ScopeFilter() {
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        slotProps={{ paper: { sx: { mt: 1, p: 2, width: { xs: "calc(100vw - 32px)", sm: 640 }, boxShadow: "0 12px 32px rgba(16,24,40,0.18)" } } }}
+        slotProps={{ paper: { sx: { mt: 1, p: 2, width: { xs: "calc(100vw - 22px)", sm: 640 }, boxShadow: "0 8px 22px rgba(16,24,40,0.18)" } } }}
       >
         <Typography variant="subtitle2">Project filter</Typography>
         <Typography variant="caption" color="text.secondary">

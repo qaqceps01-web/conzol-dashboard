@@ -75,7 +75,7 @@ export function RegisterTable({ rows, onRowClick }: { rows: RegisterRow[]; onRow
             <TableCell>{i + 1}</TableCell>
             <TableCell sx={{ color: "primary.main", fontWeight: 600, whiteSpace: "nowrap", textDecoration: onRowClick ? "underline" : "none" }}>{r.docId}</TableCell>
             <TableCell>{r.rev}</TableCell>
-            <TableCell sx={{ minWidth: 220 }}>{r.title}</TableCell>
+            <TableCell sx={{ minWidth: 154 }}>{r.title}</TableCell>
             <TableCell>{r.docType}</TableCell>
             <TableCell>{r.discipline}</TableCell>
             <TableCell>{r.company}</TableCell>
@@ -121,7 +121,7 @@ export function IssueDrawer({ issue, onClose }: { issue: Issue | null; onClose: 
           <Typography variant="h5" sx={{ mt: 1.5 }}>{issue.title}</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ wordBreak: "break-all" }}>{issue.id}</Typography>
 
-          <Box sx={{ display: "grid", gridTemplateColumns: "140px 1fr", rowGap: 1, columnGap: 2, mt: 2 }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: "98px 1fr", rowGap: 1, columnGap: 2, mt: 2 }}>
             {FIELD("DOC ID", issue.id)}
             {FIELD("REV", issue.rev)}
             {FIELD("TITLE", issue.title)}

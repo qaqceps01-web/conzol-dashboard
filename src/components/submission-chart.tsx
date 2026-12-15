@@ -97,9 +97,9 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
     setDialog({ title: `${NAME[k]} · ${period}${suffix}`, filter: (d) => { const x = FLOW_DATE[k](d); return keep(d) && !!x && x > after && x <= to; } });
   const openBucket = (bucket: DocBucket, title: string) => setDialog({ bucket, filter: keep, title: `${title}${suffix}` });
 
-  const cellSx = { px: 0.75, py: 0.5, fontSize: 12.5, fontVariantNumeric: "tabular-nums", borderRight: 1, borderRightColor: "divider", minWidth: 56 } as const;
+  const cellSx = { px: 0.75, py: 0.5, fontSize: 9, fontVariantNumeric: "tabular-nums", borderRight: 1, borderRightColor: "divider", minWidth: 39 } as const;
   const stickySx = { ...cellSx, position: "sticky", zIndex: 1, bgcolor: "background.paper", whiteSpace: "nowrap" } as const;
-  const headSx = { ...cellSx, bgcolor: "navy.main", color: "#fff", fontWeight: 700, fontSize: 11.5, borderRightColor: "rgba(255,255,255,0.18)" } as const;
+  const headSx = { ...cellSx, bgcolor: "navy.main", color: "#fff", fontWeight: 700, fontSize: 8, borderRightColor: "rgba(255,255,255,0.18)" } as const;
 
   return (
     <VCard
@@ -120,16 +120,16 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
     >
       {compare ? <ProgressCompare codes={codes} /> : (<>
       {/* Narrow screens scroll the plot instead of squeezing the period labels into each other. */}
-      <Box sx={{ overflowX: "auto" }}><Box sx={{ minWidth: 700 }}>
+      <Box sx={{ overflowX: "auto" }}><Box sx={{ minWidth: 490 }}>
       <ChartContainer
         key={range}
-        height={380}
+        height={266}
         skipAnimation
-        margin={{ left: 4, right: 4, top: 16, bottom: 4 }}
+        margin={{ left: 3, right: 3, top: 11, bottom: 3 }}
         xAxis={[{ id: "period", scaleType: "band", data: data.map((b) => b.label), categoryGapRatio: 0.35, barGapRatio: 0.08, tickLabelInterval: (_: unknown, i: number) => i % labelEvery === 0 }]}
         yAxis={[
-          { id: "cum", position: "left", width: 76, min: 0, max: axis.cum.max, tickInterval: axis.cum.ticks, label: "Cumulative (docs)" },
-          { id: "per", position: "right", width: 62, min: 0, max: axis.per.max, tickInterval: axis.per.ticks, label: `${unit} (docs)` },
+          { id: "cum", position: "left", width: 53, min: 0, max: axis.cum.max, tickInterval: axis.cum.ticks, label: "Cumulative (docs)" },
+          { id: "per", position: "right", width: 43, min: 0, max: axis.per.max, tickInterval: axis.per.ticks, label: `${unit} (docs)` },
         ]}
         series={[
           ...keys.map((k) => ({ type: "bar" as const, id: `per-${k}`, yAxisId: "per", label: `${NAME[k]} ${unit}`, color: SUBMIT_CHART.bar[k], data: data.map((b) => b.per[k]), valueFormatter: fmt })),
@@ -143,7 +143,7 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
         <ChartsGrid horizontal />
         <BarPlot />
         <LinePlot />
-        {current ? <ChartsReferenceLine x={current} lineStyle={{ strokeDasharray: "3 4" }} label="This week" labelStyle={{ fontSize: 11 }} labelAlign="start" /> : null}
+        {current ? <ChartsReferenceLine x={current} lineStyle={{ strokeDasharray: "3 4" }} label="This week" labelStyle={{ fontSize: 7.5 }} labelAlign="start" /> : null}
         <ChartsAxisHighlight x="band" />
         <ChartsXAxis axisId="period" />
         <ChartsYAxis axisId="cum" />
@@ -156,7 +156,7 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
         <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
           {(["bar", "line"] as const).flatMap((kind) => keys.map((k) => (
             <Stack key={kind + k} direction="row" spacing={0.75} alignItems="center">
-              <Box sx={kind === "bar" ? { width: 10, height: 10, borderRadius: "2px", bgcolor: SUBMIT_CHART.bar[k] } : { width: 16, height: 3, borderRadius: 1, bgcolor: SUBMIT_CHART.line[k] }} />
+              <Box sx={kind === "bar" ? { width: 7, height: 7, borderRadius: "2px", bgcolor: SUBMIT_CHART.bar[k] } : { width: 11, height: 2, borderRadius: 1, bgcolor: SUBMIT_CHART.line[k] }} />
               <Typography variant="caption" color="text.secondary">{NAME[k]} {kind === "bar" ? unit : "Cumulative"}</Typography>
             </Stack>
           )))}
@@ -179,12 +179,12 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
             {keys.map((k) => (
               <Fragment key={k}>
                 <TableRow>
-                  <TableCell rowSpan={2} sx={{ ...stickySx, left: 0, fontWeight: 700, width: 112, minWidth: 112 }}>{NAME[k]}</TableCell>
-                  <TableCell sx={{ ...stickySx, left: 112, color: "text.secondary" }}>{unit}</TableCell>
+                  <TableCell rowSpan={2} sx={{ ...stickySx, left: 0, fontWeight: 700, width: 78, minWidth: 78 }}>{NAME[k]}</TableCell>
+                  <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary" }}>{unit}</TableCell>
                   {data.map((b) => (
                     <TableCell key={b.label} align="right" sx={cellSx}>
                       {b.per[k] ? (
-                        <ButtonBase onClick={() => openPeriod(k, b.after, b.to, b.label)} sx={{ fontSize: 12.5, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 1, px: 0.25 }}>
+                        <ButtonBase onClick={() => openPeriod(k, b.after, b.to, b.label)} sx={{ fontSize: 9, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 1, px: 0.25 }}>
                           {fmt(b.per[k])}
                         </ButtonBase>
                       ) : <Box component="span" sx={{ color: "text.disabled" }}>{fmt(b.per[k])}</Box>}
@@ -192,7 +192,7 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
                   ))}
                 </TableRow>
                 <TableRow sx={{ "& td": { bgcolor: "grey.50" } }}>
-                  <TableCell sx={{ ...stickySx, left: 112, color: "text.secondary", bgcolor: "grey.50" }}>Cumulative</TableCell>
+                  <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary", bgcolor: "grey.50" }}>Cumulative</TableCell>
                   {data.map((b) => <TableCell key={b.label} align="right" sx={cellSx}>{fmt(b.cum[k])}</TableCell>)}
                 </TableRow>
               </Fragment>
@@ -218,7 +218,7 @@ function ProjectPickDialog({ projects, onPick, onClose }: { projects: Project[];
   const found = projects.filter((p) => [p.code, p.name, p.plant, p.category, p.pm].some((v) => v.toLowerCase().includes(q)));
   return (
     // Fixed height, so the dialog does not jump while the list is filtered.
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="compare-pick" slotProps={{ paper: { sx: { height: "min(760px, calc(100% - 64px))" } }, transition: { onEntered: () => input.current?.focus() } }}>
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="compare-pick" slotProps={{ paper: { sx: { height: "min(532px, calc(100% - 45px))" } }, transition: { onEntered: () => input.current?.focus() } }}>
       <DialogTitle id="compare-pick">ต้องการเทียบโครงการไหน?</DialogTitle>
       <Box sx={{ px: 3, pb: 1.5 }}>
         <TextField
@@ -233,7 +233,7 @@ function ProjectPickDialog({ projects, onPick, onClose }: { projects: Project[];
         <List dense disablePadding>
           {found.map((p) => (
             <ListItemButton key={p.code} onClick={() => onPick(p.code)} sx={{ py: 1, px: 3, gap: 1.5 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 84 }}>{p.code}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 59 }}>{p.code}</Typography>
               <Typography variant="body2" color="text.secondary">{p.name}</Typography>
             </ListItemButton>
           ))}

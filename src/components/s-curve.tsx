@@ -7,7 +7,7 @@ import { CHART_PLAN, CHART_SERIES } from "@/app/theme/theme";
 import { fmtDate, fmtMonth, sCurve, type ProjectHealth } from "@/data/metrics";
 
 /** S-curve of one project: plan and actual. */
-export function SCurveChart({ h, height = 260 }: { h: ProjectHealth; height?: number }) {
+export function SCurveChart({ h, height = 182 }: { h: ProjectHealth; height?: number }) {
   const data = sCurve(h.project);
   const labels = data.map((d) => fmtMonth(d.month));
   const asOf = [...data].reverse().find((d) => d.actual !== null);
@@ -22,19 +22,19 @@ export function SCurveChart({ h, height = 260 }: { h: ProjectHealth; height?: nu
         height={height}
         skipAnimation
         hideLegend
-        margin={{ left: 4, right: 24, top: 12, bottom: 4 }}
+        margin={{ left: 3, right: 17, top: 8, bottom: 3 }}
         xAxis={[{ scaleType: "point", data: labels }]}
-        yAxis={[{ width: 44, min: 0, max: 100, valueFormatter: (v: number) => `${v}%` }]}
+        yAxis={[{ width: 31, min: 0, max: 100, valueFormatter: (v: number) => `${v}%` }]}
         series={lines.map((l) => ({ id: l.id, label: l.label, data: l.data, color: l.color, showMark: false, valueFormatter: (v: number | null) => fmt(v) }))}
         grid={{ horizontal: true }}
         sx={{ "& .MuiLineElement-root": { strokeWidth: 2 } }}
       >
-        {asOf ? <ChartsReferenceLine x={fmtMonth(asOf.month)} lineStyle={{ strokeDasharray: "3 4" }} label="as of" labelStyle={{ fontSize: 11 }} labelAlign="start" /> : null}
+        {asOf ? <ChartsReferenceLine x={fmtMonth(asOf.month)} lineStyle={{ strokeDasharray: "3 4" }} label="as of" labelStyle={{ fontSize: 7.5 }} labelAlign="start" /> : null}
       </LineChart>
       <Stack direction="row" spacing={2.5} useFlexGap sx={{ flexWrap: "wrap", mt: 0.5 }}>
         {lines.map((l) => (
           <Stack key={l.id} direction="row" spacing={0.75} alignItems="center">
-            <Box sx={{ width: 18, borderTop: 2, borderColor: l.color }} />
+            <Box sx={{ width: 13, borderTop: 2, borderColor: l.color }} />
             <Typography variant="caption" color="text.secondary">{l.label}</Typography>
             <Typography variant="caption" sx={{ fontWeight: 700 }}>{fmt(l.now)}</Typography>
           </Stack>

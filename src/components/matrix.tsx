@@ -67,13 +67,13 @@ export function PctText({ pct, good = 0.9, watch = 0.75 }: { pct: number; good?:
   return (
     <Tooltip title={{ ok: `ตามเกณฑ์ (≥ ${good * 100}%)`, watch: "ต้องติดตาม", low: `ต่ำกว่าเกณฑ์ (< ${watch * 100}%)` }[state]}>
       <Typography variant="body2" component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: tone, fontWeight: 700, whiteSpace: "nowrap" }}>
-        <Icon sx={{ fontSize: 16 }} />{Math.round(pct * 100)}%
+        <Icon sx={{ fontSize: 11 }} />{Math.round(pct * 100)}%
       </Typography>
     </Tooltip>
   );
 }
 
-export function MatrixTable({ groups, projects, cells, hasData, maxHeight = "calc(100vh - 250px)", footnote }: {
+export function MatrixTable({ groups, projects, cells, hasData, maxHeight = "calc(100vh - 175px)", footnote }: {
   groups: MatrixGroup[];
   projects: Project[];
   /** One ReactNode per column, in group order. */
@@ -103,7 +103,7 @@ export function MatrixTable({ groups, projects, cells, hasData, maxHeight = "cal
         "& td": kind === "total" ? { borderTop: 2, borderColor: "divider", fontWeight: 700, bgcolor: "grey.50", position: "sticky", bottom: 0 } : undefined,
       }}
     >
-      <TableCell sx={{ pl: kind === "disc" ? 6 : 1, minWidth: 200, position: "sticky", left: 0, bgcolor: kind === "project" ? "background.paper" : "grey.50", zIndex: 1 }}>{lead}</TableCell>
+      <TableCell sx={{ pl: kind === "disc" ? 6 : 1, minWidth: 140, position: "sticky", left: 0, bgcolor: kind === "project" ? "background.paper" : "grey.50", zIndex: 1 }}>{lead}</TableCell>
       {cells(s).map((c, i) => (
         <TableCell key={i} align="center" sx={{ px: 0.75, ...bodyBorder(i) }}>{c}</TableCell>
       ))}
@@ -113,10 +113,10 @@ export function MatrixTable({ groups, projects, cells, hasData, maxHeight = "cal
   return (
     <Box>
       <Box sx={{ overflow: "auto", maxHeight, border: 1, borderColor: "divider", borderRadius: 2 }}>
-        <Table size="small" stickyHeader sx={{ minWidth: 760 }}>
+        <Table size="small" stickyHeader sx={{ minWidth: 532 }}>
           <TableHead>
             <TableRow sx={{ "& th": { bgcolor: "navy.dark", color: "common.white", height: H1, py: 0.5, borderBottom: groupBorder } }}>
-              <TableCell rowSpan={2} sx={{ left: 0, zIndex: 4, minWidth: 200, pl: 1, verticalAlign: "bottom" }}>
+              <TableCell rowSpan={2} sx={{ left: 0, zIndex: 4, minWidth: 140, pl: 1, verticalAlign: "bottom" }}>
                 <Stack direction="row" alignItems="center" spacing={0.5}>
                   <Tooltip title={allOpen ? "Collapse all" : "Expand all disciplines"}>
                     <IconButton size="small" sx={{ color: "inherit" }} onClick={() => setOpen(allOpen ? [] : projects.map((p) => p.code))} aria-label={allOpen ? "Collapse all" : "Expand all"}>
@@ -129,11 +129,11 @@ export function MatrixTable({ groups, projects, cells, hasData, maxHeight = "cal
               {groups.map((g) => (
                 <TableCell key={g.label} colSpan={g.cols.length} align="center" sx={{ borderLeft: groupBorder, lineHeight: 1.25 }}>
                   <Box sx={{ fontWeight: 700, letterSpacing: 0.4 }}>{g.label}</Box>
-                  {g.hint ? <Box sx={{ fontWeight: 400, fontSize: 11, opacity: 0.75 }}>{g.hint}</Box> : null}
+                  {g.hint ? <Box sx={{ fontWeight: 400, fontSize: 7.5, opacity: 0.75 }}>{g.hint}</Box> : null}
                 </TableCell>
               ))}
             </TableRow>
-            <TableRow sx={{ "& th": { bgcolor: "navy.main", color: "common.white", top: H1, fontSize: 12, py: 0.75, px: 1 } }}>
+            <TableRow sx={{ "& th": { bgcolor: "navy.main", color: "common.white", top: H1, fontSize: 8.5, py: 0.75, px: 1 } }}>
               {groups.flatMap((g, gi) =>
                 g.cols.map((c, ci) => (
                   <TableCell key={`${gi}-${ci}`} align="center" sx={{ borderLeft: ci === 0 ? groupBorder : undefined }}>{c}</TableCell>
@@ -155,7 +155,7 @@ export function MatrixTable({ groups, projects, cells, hasData, maxHeight = "cal
                       {isOpen ? <KeyboardArrowDownOutlinedIcon fontSize="small" color="action" /> : <KeyboardArrowRightOutlinedIcon fontSize="small" color="action" />}
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="subtitle2" sx={{ lineHeight: 1.3 }}>{p.code}</Typography>
-                        <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ maxWidth: 190, lineHeight: 1.3 }}>
+                        <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ maxWidth: 133, lineHeight: 1.3 }}>
                           {p.name}
                         </Typography>
                       </Box>

@@ -53,21 +53,21 @@ export function Greenie() {
           onClick={() => setOpen(true)}
           aria-label="Ask Greenie"
           sx={{
-            position: "fixed", right: 24, bottom: 24, zIndex: 1300, borderRadius: 3, flexDirection: "column", px: 1.5, py: 1,
-            bgcolor: "primary.main", color: "#fff", boxShadow: "0 8px 24px rgba(11,77,139,0.35)", "&:hover": { bgcolor: "primary.dark" },
+            position: "fixed", right: 17, bottom: 17, zIndex: 1300, borderRadius: 3, flexDirection: "column", px: 1.5, py: 1,
+            bgcolor: "primary.main", color: "#fff", boxShadow: "0 6px 17px rgba(11,77,139,0.35)", "&:hover": { bgcolor: "primary.dark" },
           }}
         >
           <Box sx={{ bgcolor: "#fff", borderRadius: 2, p: 0.25, display: "flex" }}><GreenieAvatar size={40} /></Box>
-          <Typography sx={{ fontSize: 12, fontWeight: 700, mt: 0.5 }}>Ask Greenie</Typography>
+          <Typography sx={{ fontSize: 8.5, fontWeight: 700, mt: 0.5 }}>Ask Greenie</Typography>
         </ButtonBase>
       ) : (
         <Paper
           role="dialog" aria-label="Greenie AI assistant"
           sx={{
             position: "fixed", right: { xs: 8, sm: 24 }, bottom: { xs: 8, sm: 24 }, zIndex: 1300,
-            width: { xs: "calc(100vw - 16px)", sm: 400 }, height: 560, maxHeight: "calc(100vh - 48px)",
+            width: { xs: "calc(100vw - 11px)", sm: 400 }, height: 392, maxHeight: "calc(100vh - 34px)",
             display: "flex", flexDirection: "column", border: `2px solid ${GREEN}55`, borderRadius: 4,
-            boxShadow: "0 16px 40px rgba(16,24,40,0.22)", overflow: "hidden",
+            boxShadow: "0 11px 28px rgba(16,24,40,0.22)", overflow: "hidden",
           }}
         >
           <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
@@ -84,7 +84,7 @@ export function Greenie() {
                 key={i}
                 sx={{
                   alignSelf: m.from === "me" ? "flex-end" : "flex-start", maxWidth: "88%", whiteSpace: "pre-line",
-                  px: 1.75, py: 1.25, borderRadius: 3, fontSize: 14, lineHeight: 1.55,
+                  px: 1.75, py: 1.25, borderRadius: 3, fontSize: 10, lineHeight: 1.55,
                   bgcolor: m.from === "me" ? "primary.main" : "background.paper",
                   color: m.from === "me" ? "#fff" : "text.primary",
                   border: m.from === "me" ? 0 : 1, borderColor: "divider",
@@ -107,9 +107,9 @@ export function Greenie() {
             onSubmit={(e) => { e.preventDefault(); ask(input); }}
             sx={{ m: 1.5, px: 1.5, py: 0.5, border: 1, borderColor: "divider", borderRadius: 999 }}
           >
-            <InputBase value={input} onChange={(e) => setInput(e.target.value)} placeholder="พิมพ์คำถามของคุณ..." sx={{ flex: 1, fontSize: 14 }} inputProps={{ "aria-label": "Ask Greenie" }} />
-            <IconButton type="submit" aria-label="Send" sx={{ bgcolor: GREEN, color: "#fff", width: 34, height: 34, "&:hover": { bgcolor: "#166534" } }}>
-              <SendOutlinedIcon sx={{ fontSize: 17 }} />
+            <InputBase value={input} onChange={(e) => setInput(e.target.value)} placeholder="พิมพ์คำถามของคุณ..." sx={{ flex: 1, fontSize: 10 }} inputProps={{ "aria-label": "Ask Greenie" }} />
+            <IconButton type="submit" aria-label="Send" sx={{ bgcolor: GREEN, color: "#fff", width: 24, height: 24, "&:hover": { bgcolor: "#166534" } }}>
+              <SendOutlinedIcon sx={{ fontSize: 12 }} />
             </IconButton>
           </Stack>
           <Typography variant="caption" color="text.disabled" sx={{ textAlign: "center", pb: 1 }}>
