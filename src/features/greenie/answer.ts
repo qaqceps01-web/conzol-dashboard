@@ -27,7 +27,7 @@ export function answer(q: string): string {
       `• Delivery: ทำได้ ${h.actual.toFixed(1)}% vs แผน ${h.plan.toFixed(1)}% (SPI ${h.spi.toFixed(2)}), ช้ากว่าแผน ${h.behindDays} วัน`,
       `• Quality: NCR เปิด ${h.openNcr}, CAR เปิด ${h.openCar}, เลยกำหนด ${h.overdueIssues} ฉบับ`,
       `• Cost: เสียจากการแก้ไข/เปลี่ยนแปลง ${fmtMB(h.costTotal)} MB (${h.costPct.toFixed(1)}% ของงบ)`,
-      `• ConZol: เอกสารเกินกำหนด ${h.docs.overdue}, รอแก้ไข ${h.docs.pending}`,
+      `• ConZol: รอตอบกลับ ${h.docs.pending} (เกินกำหนด ${h.docs.overdue})`,
     ].join("\n");
   }
 
@@ -44,7 +44,7 @@ export function answer(q: string): string {
   }
   if (/OVERDUE|เกินกำหนด|ค้าง|PENDING/.test(up)) {
     const top = [...HEALTH].sort((a, b) => b.docs.overdue - a.docs.overdue).slice(0, 5);
-    return `เอกสาร ConZol เกินกำหนดรวม ${t.docs.overdue} ฉบับ (รอแก้ไข ${t.docs.pending})\nมากสุด:\n` +
+    return `เอกสาร ConZol รอตอบกลับ ${t.docs.pending} ฉบับ โดยเกินกำหนด ${t.docs.overdue} ฉบับ\nมากสุด:\n` +
       top.map((h) => `• ${h.project.code}: ${h.docs.overdue} ฉบับ`).join("\n") + "\nดูรายการได้ที่หน้า Document Status (กดตัวเลขเพื่อดูรายละเอียด)";
   }
   if (/NCR|CAR|QUALITY|คุณภาพ/.test(up)) {

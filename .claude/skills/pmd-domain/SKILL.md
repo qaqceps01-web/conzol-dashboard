@@ -31,14 +31,16 @@ Short memory aid: FCR = change from the field · DCR = change requested by const
 VO = Owner changes the spec or contract.
 
 ## ConZol document status buckets (`docBucket` in `metrics.ts`)
+Buckets **overlap** (owner, Dec 2026); membership is `inBucket(d, bucket)`, not a single status per document.
 | Bucket | Rule (as of `AS_OF`) |
 |---|---|
 | Plan | not submitted, plan date in the future (or no plan date) |
 | Remaining | not submitted, plan date already passed |
-| In process | submitted, no return code, due date not passed |
-| **Overdue** | submitted, no return code, due date passed |
-| **Pending** | returned with code C or D, waiting for the contractor to resubmit |
 | Approved | returned A or B |
+| **Pending** | submitted, **no return code yet** = waiting for the reply. Once a reply exists it is not pending |
+| **Overdue** | pending whose due date has passed (subset of Pending) |
+| In process | **Total − Approved** |
+| RC | returned C or D (Return to Correction): replied, so **not** pending; counted only in In process |
 
 `1st submit (plan|unplan)` = submitted documents with or without a plan date. These rules are **assumptions**:
 confirm them against ConZol's own definitions before go-live, and update this table if they differ.
@@ -61,7 +63,7 @@ Trend = cumulative % of the MDL: plan vs issued vs IFC, monthly.
 | ITP approved | ITP rows in bucket Approved ÷ all ITP rows |
 | RFI due (plan) | RFI with plan date ≤ as-of |
 | % raised | due RFIs that were submitted ÷ due RFIs |
-| RC | RFI returned C/D (bucket Pending) = Return to Correction |
+| RC | RFI returned C/D = Return to Correction (not in Pending) |
 | % closed | RFI Approved ÷ RFI submitted |
 Assumed mapping; confirm with QC how ITP pass/fail and RFI responses are recorded in ConZol.
 

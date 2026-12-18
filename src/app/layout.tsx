@@ -27,7 +27,7 @@ export function AppLayout() {
               <Typography variant="caption" sx={{ fontSize: 10.5, color: alpha("#fff", 0.7) }}>Executive Dashboard · ข้อมูลตัวอย่าง (mock data) · ณ {AS_OF}</Typography>
             </Box>
             <Stack direction="row" spacing={0.5} component="nav" aria-label="Views">
-              {[{ to: "/", label: "ภาพรวม (Overview)" }, { to: "/documents", label: "Document Status" }].map((t) => (
+              {[{ to: "/", label: "ภาพรวม (Overview)" }, { to: "/documents", label: "Document Status" }, { to: "/engineering", label: "Engineering" }].map((t) => (
                 <Box
                   key={t.to} component={NavLink} to={t.to} end
                   sx={{ px: 2, py: 0.9, borderRadius: 2, fontSize: 12, fontWeight: 600, color: alpha("#fff", 0.75), textDecoration: "none", "&:hover": { color: "#fff", bgcolor: alpha("#fff", 0.08) }, "&.active": { color: "#fff", bgcolor: alpha("#fff", 0.16) } }}

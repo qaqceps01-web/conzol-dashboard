@@ -48,7 +48,7 @@ import { CHANGE_TYPES, DISCIPLINES, DISCIPLINE_NAME, type ConzolDoc, type Discip
 
 type LevelFilter = Level | "all";
 /** Opens the project detail dialog (replaces the old per-project pages). */
-const OpenProject = createContext<(code: string) => void>(() => {});
+export const OpenProject = createContext<(code: string) => void>(() => {});
 const LEVEL_META: Record<Level, { bg: string; fg: string; color: string; rule: string }> = {
   high: { bg: "error.light", fg: "error.dark", color: "error.main", rule: "เกินทั้งเงินและเวลา" },
   medium: { bg: "warning.light", fg: "warning.dark", color: "warning.main", rule: "เกินอย่างใดอย่างหนึ่ง" },
@@ -594,7 +594,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
 }
 
 // ───────────────────────────── Progress vs plan ─────────────────────────────
-function ProgressVsPlan({ list, hint, selected }: { list: ProjectHealth[]; hint?: ReactNode; selected?: string }) {
+export function ProgressVsPlan({ list, hint, selected }: { list: ProjectHealth[]; hint?: ReactNode; selected?: string }) {
   const openProject = useContext(OpenProject);
   const rows = [...list].sort((a, b) => a.actual - a.plan - (b.actual - b.plan));
   return (
@@ -684,7 +684,7 @@ export function DocumentStatusPage() {
   const [planScope, setPlanScope] = useState<PlanScope>("planned"); // default: compare with plan
   // Projects chosen for the chart (empty = all in scope).
   const [picked, setPicked] = useState<string[]>([]);
-  const [showProgress, setShowProgress] = useState(false);
+  const [showProgress, setShowProgress] = useState(true); // default: Progress vs plan open
   const chosen = picked.filter((c) => codes.includes(c));
   const current = chosen.length === 1 ? health.find((h) => h.project.code === chosen[0]) : undefined;
   const chartCodes = chosen.length ? chosen : codes;
@@ -729,14 +729,28 @@ export function DocumentStatusPage() {
   );
 }
 
+const DOC_SORTS: [DocSortKey, string][] = [
+  ["overdue", "Most overdue"], ["inProcess", "Most in process"], ["pending", "Most pending"],
+  ["remaining", "Most remaining"], ["approved", "Most approved"], ["total", "Most documents"], ["code", "Project (A–Z)"],
+];
+type DocSortKey = "overdue" | "inProcess" | "pending" | "remaining" | "approved" | "total" | "code";
+
 function AllProjectDocs({ list, planScope }: { list: ProjectHealth[]; planScope: PlanScope }) {
+  const [sort, setSort] = useState<DocSortKey>("overdue");
   const codes = list.map((h) => h.project.code);
   const keep = inPlanScope(planScope);
   const rows: DocRow[] = list
     .map((h) => ({ key: h.project.code, label: h.project.code, sub: h.project.name, projectCode: h.project.code, summary: summarizeDocs(docsOf([h.project.code]).filter(keep)) }))
-    .sort((a, b) => b.summary.overdue - a.summary.overdue);
+    .sort((a, b) => (sort === "code" ? 0 : b.summary[sort] - a.summary[sort]) || a.label.localeCompare(b.label));
   return (
-    <VCard title="Document status · all projects" count={list.length} hint="แทนการเปิด ConZol ทีละโครงการ · คลิกตัวเลข (เช่น Overdue) เพื่อดูรายละเอียดเอกสาร">
+    <VCard
+      title="Document status · all projects" count={list.length} hint="แทนการเปิด ConZol ทีละโครงการ · คลิกตัวเลข (เช่น Overdue) เพื่อดูรายละเอียดเอกสาร"
+      action={
+        <TextField select size="small" label="Sort" value={sort} onChange={(e) => setSort(e.target.value as DocSortKey)} sx={{ minWidth: 156, "& .MuiInputBase-input, & .MuiInputLabel-root": { fontSize: 11 } }}>
+          {DOC_SORTS.map(([k, l]) => <MenuItem key={k} value={k}>{l}</MenuItem>)}
+        </TextField>
+      }
+    >
       <Box sx={{ overflowX: "auto" }}>
         <DocStatusTable
           rows={rows} total={summarizeDocs(docsOf(codes).filter(keep))}

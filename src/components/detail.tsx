@@ -16,7 +16,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { Fragment } from "react";
-import { DOC_BUCKET_LABEL, docBucket, fmtRegisterDate, isIssueOverdue, issueOverdueDays, overdueDays, type DocBucket } from "@/data/metrics";
+import { DOC_BUCKET_LABEL, inBucket, fmtRegisterDate, isIssueOverdue, issueOverdueDays, overdueDays, type DocBucket } from "@/data/metrics";
 import { DOCS, ISSUES, REWORK } from "@/data/seed";
 import { DISCIPLINE_NAME, type ConzolDoc, type Discipline, type Issue } from "@/data/types";
 import { IssueStatusChip, TypeChip } from "./ui";
@@ -27,7 +27,7 @@ export function DocListDialog({ open, onClose, projectCode, bucket, discipline, 
   /** Extra condition (e.g. late drawings); `label` names it in the title. */
   filter?: (d: ConzolDoc) => boolean; label?: string;
 }) {
-  const rows = DOCS.filter((d) => (!projectCode || d.projectCode === projectCode) && (!bucket || docBucket(d) === bucket) && (!discipline || d.discipline === discipline) && (!filter || filter(d))).sort(
+  const rows = DOCS.filter((d) => (!projectCode || d.projectCode === projectCode) && (!bucket || inBucket(d, bucket)) && (!discipline || d.discipline === discipline) && (!filter || filter(d))).sort(
     (a, b) => overdueDays(b) - overdueDays(a),
   );
   return (
@@ -43,7 +43,7 @@ export function DocListDialog({ open, onClose, projectCode, bucket, discipline, 
           rows={rows.map((d) => ({
             docId: d.docId, rev: d.rev, title: d.title, docType: d.docType, discipline: d.discipline, company: d.company, wbs: d.wbs,
             planDate: d.planDate, submitDate: d.submitDate, dueDate: d.dueDate,
-            overdue: docBucket(d) === "overdue" ? overdueDays(d) : 0, returnDate: d.returnDate, returnStatus: d.returnCode,
+            overdue: inBucket(d, "overdue") ? overdueDays(d) : 0, returnDate: d.returnDate, returnStatus: d.returnCode,
           }))}
         />
       </DialogContent>

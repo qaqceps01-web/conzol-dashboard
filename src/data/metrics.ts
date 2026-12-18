@@ -8,6 +8,7 @@ export const COST_SOURCES: CostSource[] = [...ISSUE_TYPES, "Rework"];
 
 // ---------- ConZol document status ----------
 export type DocBucket = "plan" | "remaining" | "inProcess" | "overdue" | "pending" | "approved";
+export const DOC_BUCKETS: DocBucket[] = ["plan", "remaining", "inProcess", "overdue", "pending", "approved"];
 export const DOC_BUCKET_LABEL: Record<DocBucket, string> = {
   plan: "Plan (not due)",
   remaining: "Remaining",
@@ -17,11 +18,26 @@ export const DOC_BUCKET_LABEL: Record<DocBucket, string> = {
   approved: "Approved",
 };
 
-export function docBucket(d: ConzolDoc): DocBucket {
-  if (!d.submitDate) return d.planDate && d.planDate < AS_OF ? "remaining" : "plan";
-  if (d.returnCode === "A" || d.returnCode === "B") return "approved";
-  if (d.returnCode === "C" || d.returnCode === "D") return "pending"; // returned, waiting for resubmission
-  return d.dueDate && d.dueDate < AS_OF ? "overdue" : "inProcess";
+/**
+ * Bucket membership (owner, Dec 2026). Buckets OVERLAP, so there is no single "bucket of a document":
+ *  - approved   : returned A or B
+ *  - pending    : submitted, no return code yet = waiting for the reply. Once a reply exists (RC = C/D) it is NOT pending.
+ *  - overdue    : pending whose due date has passed (a subset of pending)
+ *  - inProcess  : total - approved (everything not yet approved)
+ *  - plan / remaining : not submitted; plan date in the future (or none) / already passed
+ */
+export const isReturned = (d: ConzolDoc) => d.returnCode === "C" || d.returnCode === "D"; // RC = Return to Correction
+export function inBucket(d: ConzolDoc, b: DocBucket): boolean {
+  const approved = d.returnCode === "A" || d.returnCode === "B";
+  const awaiting = !!d.submitDate && !d.returnCode;
+  switch (b) {
+    case "approved": return approved;
+    case "inProcess": return !approved;
+    case "pending": return awaiting;
+    case "overdue": return awaiting && !!d.dueDate && d.dueDate < AS_OF;
+    case "remaining": return !d.submitDate && !!d.planDate && d.planDate < AS_OF;
+    case "plan": return !d.submitDate && !(d.planDate && d.planDate < AS_OF);
+  }
 }
 
 export interface DocSummary {
@@ -40,7 +56,7 @@ export function summarizeDocs(docs: ConzolDoc[]): DocSummary {
   for (const d of docs) {
     s.total++;
     if (d.submitDate) d.planDate ? s.submitPlan++ : s.submitUnplan++;
-    s[docBucket(d)]++;
+    for (const b of DOC_BUCKETS) if (inBucket(d, b)) s[b]++;
   }
   return s;
 }
@@ -97,7 +113,7 @@ export function controlStats(docs: ConzolDoc[]): ControlStats {
   const s = summarizeDocs(rfi);
   const submitted = s.submitPlan + s.submitUnplan;
   return {
-    itpTotal: itp.length, itpApproved: itp.filter((d) => docBucket(d) === "approved").length,
+    itpTotal: itp.length, itpApproved: itp.filter((d) => inBucket(d, "approved")).length,
     rfiDue: due.length, rfiSubmittedOfDue: due.filter((d) => d.submitDate).length, rfiSubmitted: submitted,
     rfiApproved: s.approved, rfiInProcess: s.inProcess, rfiPending: s.pending, rfiOverdue: s.overdue, rfiRemaining: s.remaining,
     pctRaised: due.length ? due.filter((d) => d.submitDate).length / due.length : 1,

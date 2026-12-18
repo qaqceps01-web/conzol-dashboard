@@ -29,8 +29,9 @@ the **ConZol Dashboard** (QCD charts, chart reference) and the **ConZol** docume
     boxes nor KPI number cards). The owner found them not useful, so they were removed. Quick links to the other
     platforms live in the sidebar.
 11. **Drawing tracking** (from the ConZol Dashboard Engineering page): drawings issued vs the MDL plan, IFC %, key drawings
-    per discipline, late drawings, and drawings used on site before IFC. The cumulative trend is **hidden by default**.
-    It opens from the "Trend" button (all projects), or by clicking a project name (that project only).
+    per discipline, late drawings, and drawings used on site before IFC. The left panel (cumulative drawing trend with the work S-curve
+    as lines in each chart) is **open by default**; there is no "Progress vs plan" panel on this page (owner, Dec 2026). The Trend panel covers all projects, or one
+    project after clicking its name; the Trend button hides it.
 
 ## Stack and commands
 
