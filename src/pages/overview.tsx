@@ -212,7 +212,7 @@ function OwnerCounts({ rows, list, label, onOpen }: {
               <ButtonBase onClick={open("open")} aria-label={`${o.label} open ${c.open}`} sx={{ ...rowLinkSx, fontSize: 12, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, width: COUNT_W }}>{c.open}</ButtonBase>
             ) : <Typography sx={{ fontSize: 12, color: "text.disabled", width: COUNT_W, textAlign: "center" }}>0</Typography>}
             {c.overdue ? (
-              <ButtonBase onClick={open("overdue")} aria-label={`${o.label} overdue ${c.overdue}`} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark" }}>OD {c.overdue}</ButtonBase>
+              <ButtonBase onClick={open("overdue")} aria-label={`${o.label} overdue ${c.overdue}`} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark" }}>{c.overdue} overdue</ButtonBase>
             ) : null}
           </Stack>
         );
@@ -294,11 +294,11 @@ const GROUP_BODY_CELLS = GROUP_STARTS.map((i) => `& tbody td:nth-of-type(${i + 3
 const GROUP_START_CELLS = GROUP_STARTS.flatMap((i) => [`& thead tr:nth-of-type(2) th:nth-of-type(${i + 1})`, `& tbody td:nth-of-type(${i + 3})`]).join(", ");
 const HEAD_COLS: { label: string; tip: string; align?: "right" }[] = [
   { label: "Progress", tip: "ความคืบหน้างานจริง (Daily Report) เทียบแผน ณ วันนี้ · ขีดน้ำเงิน = แผน · ตัวเลขขวา = ส่วนต่าง (จุด) · แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning" },
-  { label: "Handover", tip: "วันส่งมอบตามแผน (วันจบโครงการ) · ข้อมูลตัวอย่าง", align: "right" },
-  { label: "Delay", tip: `ช้ากว่าแผน ณ วันนี้กี่วัน = ผลงานวันนี้ตามแผนควรทำได้ตั้งแต่กี่วันก่อน (ไม่ใช่การคาดการณ์) · เกิน ${DELAY_LIMIT} วัน = เกินเกณฑ์`, align: "right" },
+  { label: "Handover", tip: "Planned handover date (วันจบโครงการ) · ข้อมูลตัวอย่าง", align: "right" },
+  { label: "Delay", tip: `Delay = จำนวนวันที่ล่าช้า ณ วันนี้ (ผลงานวันนี้เท่ากับที่แผนควรทำได้เมื่อกี่วันก่อน · ไม่ใช่การคาดการณ์) · เกิน ${DELAY_LIMIT} วัน = เกินเกณฑ์`, align: "right" },
   { label: "Drw actual/plan", tip: "แบบที่ส่งแล้ว / แบบที่ถึงกำหนดส่งตาม MDL ณ วันนี้ (ฉบับ) แยก CE / ME / EE · เขียว ≥90% · เหลือง ≥75% · แดง <75% · คลิกเพื่อดูแบบที่ล่าช้า" },
   { label: "ITP approved", tip: "ITP อนุมัติ ÷ ITP ทั้งหมด แยกสาขา · เขียว ≥90% · เหลือง ≥60% · แดง <60%" },
-  { label: "RFI actual/plan", tip: "RFI ที่ขอตรวจแล้ว ÷ RFI ที่ถึงกำหนดตามแผน ณ วันนี้ · เขียว ≥90% · เหลือง ≥75% · แดง <75% · คลิกดูรายการ" },
+  { label: "RFI actual/plan", tip: "RFI ที่ขอตรวจแล้ว ÷ RFI ที่ถึงกำหนดส่งแล้ว ณ วันนี้ · เขียว ≥90% · เหลือง ≥75% · แดง <75% · คลิกดูรายการ" },
   { label: "RFI approved", tip: "RFI อนุมัติ ÷ RFI ที่ขอตรวจแล้ว · ใต้ตัวเลข = เกินกำหนดตอบ" },
   { label: "NCR", tip: "NCR เปิดค้าง และที่เกินกำหนดปิด · แยกผู้ดูแล CE / ME / EE (ไม่รวม IC / GEN)" },
   { label: "CAR", tip: "CAR เปิดค้าง และที่เกินกำหนดปิด · แยกผู้ดูแล CE / ME / EE (ไม่รวม IC / GEN)" },
@@ -396,7 +396,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
                 <Stack key={d} className="disc-line" direction="row" spacing={0.75} alignItems="center" sx={ownerLineSx}>
                   <Typography sx={ownerLabelSx}>{d}</Typography>
                   {s.due ? (
-                    <Tooltip title={`แบบ ${d} ส่งแล้ว ${s.submittedOfDue} จากแผน ${s.due} ฉบับ (${Math.round(s.pctVsPlan * 100)}%) · ${missing ? `ขาด ${missing}` : "ครบตามแผน"}`}>
+                    <Tooltip title={`แบบ ${d} ส่งแล้ว ${s.submittedOfDue} จาก ${s.due} ฉบับที่ถึงกำหนด (${Math.round(s.pctVsPlan * 100)}%) · ${missing ? `ขาด ${missing}` : "ครบแล้ว"}`}>
                       <ButtonBase
                         onClick={(e) => { e.stopPropagation(); setDocs({ code, discipline: d, filter: isLateDrawing, label: "Drawings late vs MDL" }); }}
                         sx={{ borderRadius: 1, px: 0.25, fontSize: 12, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", "&:hover": { bgcolor: "grey.100" } }}
@@ -445,7 +445,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
             <Box sx={rfiLineSx}>
               {ctl.rfiOverdue ? (
                 <ButtonBase onClick={(e) => { e.stopPropagation(); setDocs({ code, bucket: "overdue", filter: isRfi, label: "RFI overdue" }); }} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark", whiteSpace: "nowrap" }}>
-                  OD {ctl.rfiOverdue}
+                  {ctl.rfiOverdue} overdue
                 </ButtonBase>
               ) : null}
             </Box>
@@ -583,7 +583,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
         sx={{ borderTop: 1, borderColor: "divider", "& .MuiTablePagination-toolbar": { minHeight: 36 }, "& p, & .MuiSelect-select": { fontSize: 11.5 } }}
       />
       <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: 10, px: 2.5, py: 1.25, borderTop: 1, borderColor: "divider" }}>
-        OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: แผนและวันส่งมอบเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
+        n overdue = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: แผนและวันส่งมอบเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
         <br />Punchlist (ผ่านแล้ว / ทั้งหมด แยก A · B · C) เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งข้อมูล · เกณฑ์สี ITP / แบบ / Punch เป็นค่าตั้งต้น รอยืนยันกับ VP
       </Typography>
       <PunchDialog q={punch} onClose={() => setPunch(null)} />
@@ -616,7 +616,7 @@ export function ProgressVsPlan({ list, hint, selected }: { list: ProjectHealth[]
               <PlanMeter actual={h.actual} plan={h.plan} tone={RAG_TONE[h.rag.d]} />
               <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mt: 0.6 }}>
                 <Typography sx={{ fontSize: 9, color: "text.secondary" }}>จริง <b style={{ color: "inherit" }}>{h.actual.toFixed(0)}%</b> · แผน {h.plan.toFixed(0)}%</Typography>
-                <Typography sx={{ fontSize: 9, color: h.behindDays ? `${RAG_TONE[h.rag.d]}.dark` : "text.disabled" }}>{h.behindDays ? `ช้า ${h.behindDays} วัน` : "ตามแผน"}</Typography>
+                <Typography sx={{ fontSize: 9, color: h.behindDays ? `${RAG_TONE[h.rag.d]}.dark` : "text.disabled" }}>{h.behindDays ? `${h.behindDays} days late` : "On plan"}</Typography>
               </Stack>
             </ButtonBase>
           );
@@ -700,7 +700,7 @@ export function DocumentStatusPage() {
             label="Documents with or without a plan date" value={planScope} onChange={setPlanScope}
             items={(["all", "planned", "unplanned"] as PlanScope[]).map((v) => ({ value: v, label: PLAN_SCOPE_LABEL[v], count: counts[v] }))}
           />
-          <Typography variant="caption" color="text.secondary">แยกตามว่ามีวันตามแผนใน ConZol หรือไม่</Typography>
+          <Typography variant="caption" color="text.secondary">แยกตามว่ามี plan date ใน ConZol หรือไม่</Typography>
         </Stack>
         <Button variant={showProgress ? "outlined" : "contained"} size="small" aria-expanded={showProgress} startIcon={showProgress ? <CloseRoundedIcon /> : <TimelineRoundedIcon />} onClick={() => setShowProgress((v) => !v)} sx={{ fontWeight: 700, px: 2 }}>
           {showProgress ? "ซ่อน Progress vs plan" : "ดู Progress & S-Curve"}
@@ -796,7 +796,7 @@ export function OverviewPage() {
               </Grid>
             </Grid>
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-              เกณฑ์: ช้ากว่าแผนเกิน {DELAY_LIMIT} วัน · ค่าเสียหายเกิน {COST_LIMIT}% ของงบ · ชี้ที่ช่องเพื่อดูเหตุผล (rule-based ไม่ใช่ AI)
+              เกณฑ์: ล่าช้าเกิน {DELAY_LIMIT} วัน · ค่าเสียหายเกิน {COST_LIMIT}% ของงบ · ชี้ที่ช่องเพื่อดูเหตุผล (rule-based ไม่ใช่ AI)
               <br />* จำนวนวันที่ช้า = เทียบผลงานวันนี้กับแผนงาน ไม่ใช่การคาดการณ์ (แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning) · ค่าเสียหายเป็นข้อมูลตัวอย่างจนกว่าจะดึงจาก PDF ได้
             </Typography>
           </VCard>

@@ -41,7 +41,7 @@ export function SCurveChart({ h, height = 182 }: { h: ProjectHealth; height?: nu
         ))}
       </Stack>
       <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
-        วันส่งมอบตามแผน {fmtDate(h.project.finish)} · {h.behindDays ? `ช้ากว่าแผน ${h.behindDays} วัน` : "ตามแผน"} · * แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
+        Planned handover {fmtDate(h.project.finish)} · {h.behindDays ? `${h.behindDays} days late` : "On plan"} · * แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
       </Typography>
     </Box>
   );

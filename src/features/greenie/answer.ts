@@ -24,7 +24,7 @@ export function answer(q: string): string {
     const h = proj;
     return [
       `${h.project.code} · ${h.project.name} (PM ${h.project.pm})`,
-      `• Delivery: ทำได้ ${h.actual.toFixed(1)}% vs แผน ${h.plan.toFixed(1)}% (SPI ${h.spi.toFixed(2)}), ช้ากว่าแผน ${h.behindDays} วัน`,
+      `• Delivery: ทำได้ ${h.actual.toFixed(1)}% vs แผน ${h.plan.toFixed(1)}% (SPI ${h.spi.toFixed(2)}), ${h.behindDays} days late`,
       `• Quality: NCR เปิด ${h.openNcr}, CAR เปิด ${h.openCar}, เลยกำหนด ${h.overdueIssues} ฉบับ`,
       `• Cost: เสียจากการแก้ไข/เปลี่ยนแปลง ${fmtMB(h.costTotal)} MB (${h.costPct.toFixed(1)}% ของงบ)`,
       `• ConZol: รอตอบกลับ ${h.docs.pending} (เกินกำหนด ${h.docs.overdue})`,
@@ -61,7 +61,7 @@ export function answer(q: string): string {
   }
   if (/DELAY|ช้า|แผน|S-CURVE|SCURVE|PROGRESS|ความคืบหน้า|DELIVERY/.test(up)) {
     const late = HEALTH.filter((h) => h.rag.d !== "green").sort((a, b) => a.spi - b.spi);
-    return `ตรงแผน ${t.onTrack}/${t.projects} โครงการ, SPI ถ่วงงบ ${t.weightedSpi.toFixed(2)}\nช้ากว่าแผน:\n` +
+    return `On plan ${t.onTrack}/${t.projects} โครงการ, SPI ถ่วงงบ ${t.weightedSpi.toFixed(2)}\nLate projects:\n` +
       late.slice(0, 5).map((h) => `• ${h.project.code}: ${h.actual.toFixed(0)}% vs ${h.plan.toFixed(0)}% (SPI ${h.spi.toFixed(2)})`).join("\n");
   }
   if (/FOCUS|เสี่ยง|RISK|โครงการไหน|ต้องดู|ATTENTION|สรุป|SUMMARY/.test(up)) {

@@ -34,7 +34,7 @@ const pct = (v: number | null) => (v == null ? "—" : `${v.toFixed(0)}%`);
 const gap = (a: number | null, b: number | null) => (a == null || b == null ? null : Math.round(a) - Math.round(b));
 const signed = (v: number | null) => (v == null ? "—" : v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
 const gapColor = (v: number | null) => (v == null || v === 0 ? "text.secondary" : v > 0 ? "success.dark" : "error.dark");
-const behind = (v: number) => (v === 0 ? "ตามแผน" : v > 0 ? `เร็วกว่าแผน ${v} จุด` : `ช้ากว่าแผน ${-v} จุด`);
+const behind = (v: number) => (v === 0 ? "On plan" : v > 0 ? `${v}% ahead of plan` : `${-v}% behind plan`);
 
 /** The same switch on both charts: filled = off (press to compare), outlined = comparing (press to close). */
 export function CompareButton({ on, disabled, onClick }: { on: boolean; disabled?: boolean; onClick: () => void }) {
@@ -84,7 +84,7 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
   ];
   const openDocs = (b: CompareBucket, actual: boolean) =>
     setDialog({
-      title: `${actual ? "ส่งแล้ว" : "ตามแผน"} สะสมถึง ${b.label}`,
+      title: `${actual ? "Submitted" : "Planned"} cumulative to ${b.label}`,
       filter: (d) => codes.includes(d.projectCode) && !!d.planDate && (actual ? !!d.submitDate && d.submitDate <= b.to : d.planDate <= b.to),
     });
 
@@ -101,12 +101,12 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
     { group: "งาน", color: COMPARE_CHART.work, items: [
       { label: "แผน", cell: (b) => pct(b.work.plan) },
       { label: "จริง", cell: (b) => pct(b.work.actual) },
-      { label: "ต่างจากแผน", cell: (b) => delta(gap(b.work.actual, b.work.plan)) },
+      { label: "Ahead / behind", cell: (b) => delta(gap(b.work.actual, b.work.plan)) },
     ] },
     { group: "เอกสาร", color: COMPARE_CHART.docs, items: [
       { label: "แผน", cell: (b) => link(b, b.docs.plan, false) },
       { label: "ส่งจริง", cell: (b) => link(b, b.docs.actual, true) },
-      { label: "ต่างจากแผน", cell: (b) => delta(gap(b.docs.actual, b.docs.plan)) },
+      { label: "Ahead / behind", cell: (b) => delta(gap(b.docs.actual, b.docs.plan)) },
     ] },
   ];
 
@@ -131,8 +131,8 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
           ]}
           series={[
             ...(curvesOnly ? [] : [
-              { type: "bar" as const, id: "per-plan", yAxisId: "per", label: "เอกสารตามแผนในเดือน", color: COMPARE_CHART.bar.plan, data: data.map((b) => b.per.plan) },
-              { type: "bar" as const, id: "per-submitted", yAxisId: "per", label: "เอกสารส่งในเดือน", color: COMPARE_CHART.bar.submitted, data: data.map((b) => b.per.submitted) },
+              { type: "bar" as const, id: "per-plan", yAxisId: "per", label: "Docs planned in month", color: COMPARE_CHART.bar.plan, data: data.map((b) => b.per.plan) },
+              { type: "bar" as const, id: "per-submitted", yAxisId: "per", label: "Docs submitted in month", color: COMPARE_CHART.bar.submitted, data: data.map((b) => b.per.submitted) },
             ]),
             ...lines.map((l) => ({ type: "line" as const, id: l.id, yAxisId: "pct", label: l.label, color: l.color, data: l.data, curve: "monotoneX" as const, valueFormatter: pct })),
           ]}

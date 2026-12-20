@@ -93,7 +93,7 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
                 <b>{h.project.code}</b> · {h.project.name}<br />
                 Priority {LEVEL_LABEL[lv]} · งบ {h.project.budgetMB.toLocaleString()} MB<br />
                 เงินที่เสีย +{fmtMB(h.costTotal)} MB{probs.length ? ` · ${probs.map((p) => `${p.name} ${fmtMB(p.mb)}`).join(" · ")}` : ""}<br />
-                {h.behindDays ? `ช้ากว่าแผน ${h.behindDays} วัน` : "ตามแผน"}
+                {h.behindDays ? `${h.behindDays} days late` : "On plan"}
                 {h.reasons.length ? <><br />{h.reasons.join(" · ")}</> : null}
                 <br /><i>คลิกเพื่อดูเฉพาะโครงการนี้ในตาราง</i>
               </Box>
@@ -126,7 +126,7 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
                   {roomy ? (
                     <Box sx={{ mt: 0.75, fontSize: w < 105 ? 9 : 11, fontWeight: 550, lineHeight: 1.45, opacity: 0.92, fontVariantNumeric: "tabular-nums", maxWidth: "100%", "& > div": { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }}>
                       <div> + {fmtMB(h.costTotal)} MB</div>
-                      <div>{h.behindDays ? `Delay ${h.behindDays} days` : "ตามแผน"}</div>
+                      <div>{h.behindDays ? `Delay ${h.behindDays} days` : "On plan"}</div>
                     </Box>
                   ) : null}
                 </>
@@ -137,7 +137,7 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
       })}
     </Box>
     <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="flex-end" useFlexGap sx={{ mt: 1, flexWrap: "wrap" }}>
-      <Typography variant="caption" color="text.secondary">ขนาดช่อง = งบโครงการ · เสีย = เงินที่เสียไปจาก NCR · CAR · เอกสารเปลี่ยนแปลง · Rework · ช้า = จำนวนวันที่ช้ากว่าแผน ณ วันนี้</Typography>
+      <Typography variant="caption" color="text.secondary">ขนาดช่อง = งบโครงการ · เสีย = เงินที่เสียไปจาก NCR · CAR · เอกสารเปลี่ยนแปลง · Rework · ช้า = จำนวนวันที่ล่าช้า ณ วันนี้</Typography>
       {(["high", "medium", "low"] as Level[]).map((lv) => (
         <Stack key={lv} direction="row" spacing={0.5} alignItems="center">
           <Box sx={{ width: 8, height: 8, bgcolor: TONE[lv].bg }} />

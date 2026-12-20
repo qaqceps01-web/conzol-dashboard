@@ -247,7 +247,7 @@ function buildHealth(p: Project): ProjectHealth {
   const reasons: string[] = [];
   if (rag.d !== "green") {
     const gap = plan - actual;
-    const parts = [gap > 0.05 ? `ช้ากว่าแผน ${gap.toFixed(1)} จุด (${actual.toFixed(0)}% จากแผน ${plan.toFixed(0)}%)` : null, behindDays > 0 ? `ช้ากว่าแผน ${behindDays} วัน` : null].filter(Boolean);
+    const parts = [gap > 0.05 ? `${gap.toFixed(1)}% behind plan (${actual.toFixed(0)}% done vs ${plan.toFixed(0)}% planned)` : null, behindDays > 0 ? `${behindDays} days late` : null].filter(Boolean);
     reasons.push(parts.join(" · "));
   }
   if (openNcr + openCar >= 5) {
