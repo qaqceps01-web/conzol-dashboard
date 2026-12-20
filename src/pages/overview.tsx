@@ -212,7 +212,7 @@ function OwnerCounts({ rows, list, label, onOpen }: {
               <ButtonBase onClick={open("open")} aria-label={`${o.label} open ${c.open}`} sx={{ ...rowLinkSx, fontSize: 12, fontWeight: 700, color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, width: COUNT_W }}>{c.open}</ButtonBase>
             ) : <Typography sx={{ fontSize: 12, color: "text.disabled", width: COUNT_W, textAlign: "center" }}>0</Typography>}
             {c.overdue ? (
-              <ButtonBase onClick={open("overdue")} aria-label={`${o.label} overdue ${c.overdue}`} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark" }}>{c.overdue} overdue</ButtonBase>
+              <ButtonBase onClick={open("overdue")} aria-label={`${o.label} overdue ${c.overdue}`} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark" }}>OD {c.overdue}</ButtonBase>
             ) : null}
           </Stack>
         );
@@ -445,7 +445,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
             <Box sx={rfiLineSx}>
               {ctl.rfiOverdue ? (
                 <ButtonBase onClick={(e) => { e.stopPropagation(); setDocs({ code, bucket: "overdue", filter: isRfi, label: "RFI overdue" }); }} sx={{ ...rowLinkSx, fontSize: 11, fontWeight: 600, color: "error.dark", whiteSpace: "nowrap" }}>
-                  {ctl.rfiOverdue} overdue
+                  OD {ctl.rfiOverdue}
                 </ButtonBase>
               ) : null}
             </Box>
@@ -583,7 +583,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
         sx={{ borderTop: 1, borderColor: "divider", "& .MuiTablePagination-toolbar": { minHeight: 36 }, "& p, & .MuiSelect-select": { fontSize: 11.5 } }}
       />
       <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: 10, px: 2.5, py: 1.25, borderTop: 1, borderColor: "divider" }}>
-        n overdue = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: แผนและวันส่งมอบเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
+        OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: แผนและวันส่งมอบเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
         <br />Punchlist (ผ่านแล้ว / ทั้งหมด แยก A · B · C) เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งข้อมูล · เกณฑ์สี ITP / แบบ / Punch เป็นค่าตั้งต้น รอยืนยันกับ VP
       </Typography>
       <PunchDialog q={punch} onClose={() => setPunch(null)} />
