@@ -505,7 +505,7 @@ export function ExecutionViz() {
         <Grid size={{ xs: 12, lg: 6 }} sx={{ minWidth: 0 }}>
           <VCard
             title="Control · ITP / RFI Overview"
-            hint={`${insp.sourceLabel} · ณ ${insp.asOf} · Plan = แผนในไฟล์ต้นทาง ("–" = ไม่มีแผน) · คลิกตัวเลขเพื่อดูรายการเอกสาร`}
+            hint={`${insp.sourceLabel} · ณ ${insp.asOf} · ITP = กำหนดจุดที่ต้องตรวจ · ผลตรวจและ Done % นับเฉพาะ RFI · "–" = ไม่มีข้อมูล · คลิกตัวเลขเพื่อดูรายการเอกสาร`}
             action={<PillTabs label="Control view" value={ctrlMode} onChange={setCtrlMode} items={[{ value: "table", label: "By Project" }, { value: "plan", label: "Plan vs Actual" }]} />}
           >
             {ctrlMode === "table" ? (
@@ -515,20 +515,19 @@ export function ExecutionViz() {
                     <TableRow>
                       <TableCell rowSpan={2} sx={headSx}>Code</TableCell>
                       <TableCell rowSpan={2} sx={headSx}>Project</TableCell>
-                      <TableCell rowSpan={2} align="center" sx={headSx}>Total</TableCell>
-                      <TableCell colSpan={2} align="center" sx={{ ...head1Sx, ...groupEdge }}>RFI</TableCell>
                       <TableCell colSpan={2} align="center" sx={{ ...head1Sx, ...groupEdge }}>ITP</TableCell>
-                      <TableCell rowSpan={2} align="center" sx={{ ...headSx, ...groupEdge }}>Reject</TableCell>
-                      <TableCell rowSpan={2} align="center" sx={headSx}>Pending</TableCell>
-                      <TableCell rowSpan={2} align="center" sx={headSx}>On Process</TableCell>
-                      <TableCell rowSpan={2} align="center" sx={headSx}>Done</TableCell>
-                      <TableCell rowSpan={2} align="center" sx={headSx}>Done %</TableCell>
+                      <TableCell colSpan={7} align="center" sx={{ ...head1Sx, ...groupEdge }}>RFI</TableCell>
                     </TableRow>
                     <TableRow>
                       <TableCell align="center" sx={{ ...head2Sx, ...groupEdge }}>Plan</TableCell>
                       <TableCell align="center" sx={head2Sx}>Actual</TableCell>
                       <TableCell align="center" sx={{ ...head2Sx, ...groupEdge }}>Plan</TableCell>
                       <TableCell align="center" sx={head2Sx}>Actual</TableCell>
+                      <TableCell align="center" sx={head2Sx}>Reject</TableCell>
+                      <TableCell align="center" sx={head2Sx}>Pending</TableCell>
+                      <TableCell align="center" sx={head2Sx}>On Process</TableCell>
+                      <TableCell align="center" sx={head2Sx}>Done</TableCell>
+                      <TableCell align="center" sx={head2Sx}>Done %</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -551,32 +550,30 @@ export function ExecutionViz() {
                             {r.project.name}
                           </ButtonBase>
                         </TableCell>
-                        <TableCell align="center" sx={cellSx}><CountButton v={r.total} onClick={() => setInspDrill({ projectCode: r.project.code })} /></TableCell>
-                        <TableCell align="center" sx={{ ...cellSx, ...planEdge }}><PlanValue v={r.rfiPlan} none={NO_RFI_PLAN} /></TableCell>
-                        <TableCell align="center" sx={cellSx}><CountButton v={r.rfi} onClick={() => setInspDrill({ projectCode: r.project.code, kind: "RFI" })} /></TableCell>
                         <TableCell align="center" sx={{ ...cellSx, ...planEdge }}><PlanValue v={null} none={ITP_PLAN_BY_COMPANY} /></TableCell>
                         <TableCell align="center" sx={cellSx}><CountButton v={r.itp} onClick={() => setInspDrill({ projectCode: r.project.code, kind: "ITP" })} /></TableCell>
-                        <TableCell align="center" sx={{ ...cellSx, ...planEdge }}><CountButton v={r.results.REJECT} tone="error" onClick={() => setInspDrill({ projectCode: r.project.code, result: "REJECT" })} /></TableCell>
-                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.NOTYET} onClick={() => setInspDrill({ projectCode: r.project.code, result: "NOTYET" })} /></TableCell>
-                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.ONGOING} onClick={() => setInspDrill({ projectCode: r.project.code, result: "ONGOING" })} /></TableCell>
-                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.DONE} onClick={() => setInspDrill({ projectCode: r.project.code, result: "DONE" })} /></TableCell>
-                        <TableCell align="center" sx={cellSx}><GreenPctBar pct={r.donePct} /></TableCell>
+                        <TableCell align="center" sx={{ ...cellSx, ...planEdge }}><PlanValue v={r.rfiPlan} none={NO_RFI_PLAN} /></TableCell>
+                        <TableCell align="center" sx={cellSx}><CountButton v={r.rfi} onClick={() => setInspDrill({ projectCode: r.project.code, kind: "RFI" })} /></TableCell>
+                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.REJECT} tone="error" onClick={() => setInspDrill({ projectCode: r.project.code, kind: "RFI", result: "REJECT" })} /></TableCell>
+                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.NOTYET} onClick={() => setInspDrill({ projectCode: r.project.code, kind: "RFI", result: "NOTYET" })} /></TableCell>
+                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.ONGOING} onClick={() => setInspDrill({ projectCode: r.project.code, kind: "RFI", result: "ONGOING" })} /></TableCell>
+                        <TableCell align="center" sx={cellSx}><CountButton v={r.results.DONE} onClick={() => setInspDrill({ projectCode: r.project.code, kind: "RFI", result: "DONE" })} /></TableCell>
+                        <TableCell align="center" sx={cellSx}>{r.donePct == null ? <PlanValue v={null} none="ยังไม่มี RFI ในโครงการนี้" /> : <GreenPctBar pct={r.donePct} />}</TableCell>
                       </TableRow>
                     ))}
                     <TableRow sx={{ bgcolor: "grey.100", "& td": { fontWeight: 700 } }}>
                       <TableCell colSpan={2} sx={cellSx}>Total</TableCell>
-                      <TableCell align="center" sx={cellSx}>{inspSummary.totals.total}</TableCell>
-                      <TableCell align="center" sx={{ ...cellSx, ...planEdge }}><PlanValue v={inspSummary.totals.rfiPlan} none="ไม่มีแผน RFI ในไฟล์ต้นทาง" /></TableCell>
-                      <TableCell align="center" sx={cellSx}>{inspSummary.totals.rfi}</TableCell>
                       <TableCell align="center" sx={{ ...cellSx, ...planEdge }}>
                         <PlanValue v={inspSummary.totals.itpPlan} none="แผน ITP เป็นรายผู้รับเหมา (หนึ่งรายทำหลายโครงการ) · แสดงยอดรวมเมื่อดูทุกโครงการเท่านั้น" />
                       </TableCell>
                       <TableCell align="center" sx={cellSx}>{inspSummary.totals.itp}</TableCell>
-                      <TableCell align="center" sx={{ ...cellSx, ...planEdge, color: inspSummary.totals.results.REJECT ? "error.dark" : undefined }}>{inspSummary.totals.results.REJECT}</TableCell>
+                      <TableCell align="center" sx={{ ...cellSx, ...planEdge }}><PlanValue v={inspSummary.totals.rfiPlan} none="ไม่มีแผน RFI ในไฟล์ต้นทาง" /></TableCell>
+                      <TableCell align="center" sx={cellSx}>{inspSummary.totals.rfi}</TableCell>
+                      <TableCell align="center" sx={{ ...cellSx, color: inspSummary.totals.results.REJECT ? "error.dark" : undefined }}>{inspSummary.totals.results.REJECT}</TableCell>
                       <TableCell align="center" sx={cellSx}>{inspSummary.totals.results.NOTYET}</TableCell>
                       <TableCell align="center" sx={cellSx}>{inspSummary.totals.results.ONGOING}</TableCell>
                       <TableCell align="center" sx={cellSx}>{inspSummary.totals.results.DONE}</TableCell>
-                      <TableCell align="center" sx={cellSx}><GreenPctBar pct={inspSummary.totals.donePct} /></TableCell>
+                      <TableCell align="center" sx={cellSx}>{inspSummary.totals.donePct == null ? <PlanValue v={null} none="ยังไม่มี RFI" /> : <GreenPctBar pct={inspSummary.totals.donePct} />}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>

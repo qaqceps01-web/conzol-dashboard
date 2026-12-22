@@ -103,12 +103,12 @@ export function ProgressCompare({ codes }: { codes: string[] }) {
     { group: "งาน", color: COMPARE_CHART.work, items: [
       { label: "แผน", cell: (b) => pct(b.work.plan) },
       { label: "จริง", cell: (b) => pct(b.work.actual) },
-      { label: "Ahead / behind", cell: (b) => delta(gap(b.work.actual, b.work.plan)) },
+      { label: "Diff (จริง − แผน)", cell: (b) => delta(gap(b.work.actual, b.work.plan)) },
     ] },
     { group: "RFI", color: COMPARE_CHART.docs, items: [
       { label: "แผน", cell: (b) => link(b, b.docs.plan, false) },
       { label: "ส่งจริง", cell: (b) => link(b, b.docs.actual, true) },
-      { label: "Ahead / behind", cell: (b) => delta(gap(b.docs.actual, b.docs.plan)) },
+      { label: "Diff (จริง − แผน)", cell: (b) => delta(gap(b.docs.actual, b.docs.plan)) },
     ] },
     { group: "Budget *", color: COMPARE_CHART.spend, items: [{ label: "ใช้ไป % งบ", cell: (b) => pct(b.spend) }] },
     { group: "Manpower *", color: COMPARE_CHART.manpower, items: [{ label: "คน / วัน", cell: (b) => (b.manpower == null ? "—" : b.manpower.toLocaleString()) }] },

@@ -944,51 +944,32 @@ export function punchPortfolioSummary(codes: readonly string[], disc?: Inspectio
   return punchLine(punchWhere({ codes, discipline: disc }));
 }
 
-/** Per-project ITP / RFI summary matching the compact overview table (Code, Total, RFI/ITP plan + actual, Results, Done %).
+/** Per-project ITP / RFI summary for the compact overview table: ITP plan + actual, then RFI plan + actual + results.
+ *  Results and Done % count RFI ONLY (owner, Dec 2026): an ITP just sets which points must be inspected.
+ *  Done % is null when no RFI was raised (never 0%).
  *  Plan = what the status file holds, null = no plan (never 0%). RFI plan is per project × company, so it sums per project.
  *  ITP plan is per company only (a company can work on several projects), so it has no per-project value; the totals
  *  carry it only when `whole` = the data still holds every project of the register (no scope narrowing). */
 export function inspectionProjectSummary(d: InspectionData, whole = false) {
   const planOrNull = (n: number) => (n > 0 ? n : null);
-  const rows = d.projects.map((project) => {
-    const mine = inspectionRows(d, { projectCode: project.code });
-    const rfi = mine.filter((r) => r.kind === "RFI").length;
-    const itp = mine.length - rfi;
-    const closed = mine.filter((r) => r.registerStatus === "CLOSED").length;
-    const open = mine.length - closed;
-    const res = resultCounts(mine);
+  const line = (records: readonly InspectionRecord[], rfiPlan: InspectionData["rfiPlan"]) => {
+    const results = resultCounts(records.filter((r) => r.kind === "RFI"));
     return {
-      project,
-      total: mine.length,
-      rfi,
-      rfiPlan: planOrNull(d.rfiPlan.filter((x) => x.projectCode === project.code).reduce((s, x) => s + x.plan, 0)),
-      itp,
-      open,
-      closed,
-      closePct: mine.length ? closed / mine.length : 0,
-      results: res,
-      donePct: mine.length ? res.DONE / mine.length : 0,
+      itp: records.length - results.total,
+      rfi: results.total,
+      rfiPlan: planOrNull(rfiPlan.reduce((s, x) => s + x.plan, 0)),
+      results,
+      donePct: results.total ? results.DONE / results.total : null,
     };
-  });
-  const total = rows.reduce((s, r) => s + r.total, 0);
-  const rfi = rows.reduce((s, r) => s + r.rfi, 0);
-  const itp = rows.reduce((s, r) => s + r.itp, 0);
-  const open = rows.reduce((s, r) => s + r.open, 0);
-  const closed = rows.reduce((s, r) => s + r.closed, 0);
-  const res = resultCounts(d.records);
+  };
   return {
-    rows,
+    rows: d.projects.map((project) => ({
+      project,
+      ...line(inspectionRows(d, { projectCode: project.code }), d.rfiPlan.filter((x) => x.projectCode === project.code)),
+    })),
     totals: {
-      total,
-      rfi,
-      rfiPlan: planOrNull(d.rfiPlan.reduce((s, x) => s + x.plan, 0)),
-      itp,
+      ...line(d.records, d.rfiPlan),
       itpPlan: whole ? planOrNull(Object.values(d.itpPlan).reduce((s, n) => s + n, 0)) : null,
-      open,
-      closed,
-      closePct: total ? closed / total : 0,
-      results: res,
-      donePct: total ? res.DONE / total : 0,
     },
   };
 }
