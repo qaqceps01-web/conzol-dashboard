@@ -8,28 +8,81 @@ import InputBase from "@mui/material/InputBase";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useEffect, useRef, useState } from "react";
+import Tooltip from "@mui/material/Tooltip";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import greenieIcon from "@/assets/greenie.png";
 import { SUGGESTIONS, answer } from "./answer";
 
 const GREEN = "#15803D";
 
+/** The owner's Greenie mascot (same image as the launcher). */
 export function GreenieAvatar({ size = 40 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 9c-2-5-7-6-10-5 1 4 4 7 10 5z" fill="#65A30D" />
-      <path d="M24 9c2-5 7-6 10-5-1 4-4 7-10 5z" fill="#84CC16" />
-      <circle cx="24" cy="27" r="17" fill="#4ADE80" />
-      <circle cx="18" cy="26" r="5" fill="#fff" stroke="#14532D" strokeWidth="1.6" />
-      <circle cx="30" cy="26" r="5" fill="#fff" stroke="#14532D" strokeWidth="1.6" />
-      <path d="M23 26h2" stroke="#14532D" strokeWidth="1.6" />
-      <circle cx="18.5" cy="26.5" r="2" fill="#14532D" />
-      <circle cx="30.5" cy="26.5" r="2" fill="#14532D" />
-      <path d="M19 34c3 2.5 7 2.5 10 0" stroke="#14532D" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-    </svg>
-  );
+  return <Box component="img" src={greenieIcon} alt="" sx={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />;
 }
 
 type Msg = { from: "bot" | "me"; text: string };
+
+// Launcher = mascot icon only, and it can be dragged out of the way (owner: it covered the Overdue column).
+// Position = distance from the bottom-right corner, kept between visits.
+const POS_KEY = "pmd.greenie.pos.v1";
+const ICON = 56;
+type Pos = { right: number; bottom: number };
+function loadPos(): Pos {
+  try {
+    const p = JSON.parse(localStorage.getItem(POS_KEY) ?? "") as Pos;
+    if (Number.isFinite(p.right) && Number.isFinite(p.bottom)) return p;
+  } catch { /* default */ }
+  return { right: 17, bottom: 17 };
+}
+const clampPos = (p: Pos): Pos => ({
+  right: Math.min(Math.max(4, p.right), window.innerWidth - ICON - 4),
+  bottom: Math.min(Math.max(4, p.bottom), window.innerHeight - ICON - 4),
+});
+
+function Launcher({ onOpen }: { onOpen: () => void }) {
+  const [pos, setPos] = useState<Pos>(() => clampPos(loadPos()));
+  const drag = useRef<{ x: number; y: number; start: Pos; moved: boolean } | null>(null);
+  useEffect(() => {
+    const fit = () => setPos((p) => clampPos(p));
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  const down = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, start: pos, moved: false };
+  };
+  const move = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return; // a small wobble is still a click
+    d.moved = true;
+    setPos(clampPos({ right: d.start.right - dx, bottom: d.start.bottom - dy }));
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.moved) localStorage.setItem(POS_KEY, JSON.stringify(pos));
+    else onOpen();
+  };
+  return (
+    <Tooltip title="Ask Greenie · ลากเพื่อย้ายตำแหน่ง" placement="left">
+      <ButtonBase
+        onPointerDown={down} onPointerMove={move} onPointerUp={up}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
+        aria-label="Ask Greenie"
+        sx={{
+          position: "fixed", right: pos.right, bottom: pos.bottom, zIndex: 1300, width: ICON, height: ICON, borderRadius: "50%",
+          bgcolor: "#fff", border: `2px solid ${GREEN}`, boxShadow: "0 6px 17px rgba(21,128,61,0.35)", overflow: "hidden",
+          cursor: "grab", touchAction: "none", "&:active": { cursor: "grabbing" }, "&:hover": { transform: "scale(1.05)" },
+          transition: "transform 140ms", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 2 },
+        }}
+      >
+        <Box component="img" src={greenieIcon} alt="" draggable={false} sx={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
+      </ButtonBase>
+    </Tooltip>
+  );
+}
 
 export function Greenie() {
   const [open, setOpen] = useState(false);
@@ -49,17 +102,7 @@ export function Greenie() {
   return (
     <>
       {!open ? (
-        <ButtonBase
-          onClick={() => setOpen(true)}
-          aria-label="Ask Greenie"
-          sx={{
-            position: "fixed", right: 17, bottom: 17, zIndex: 1300, borderRadius: 3, flexDirection: "column", px: 1.5, py: 1,
-            bgcolor: "primary.main", color: "#fff", boxShadow: "0 6px 17px rgba(11,77,139,0.35)", "&:hover": { bgcolor: "primary.dark" },
-          }}
-        >
-          <Box sx={{ bgcolor: "#fff", borderRadius: 2, p: 0.25, display: "flex" }}><GreenieAvatar size={40} /></Box>
-          <Typography sx={{ fontSize: 8.5, fontWeight: 700, mt: 0.5 }}>Ask Greenie</Typography>
-        </ButtonBase>
+        <Launcher onOpen={() => setOpen(true)} />
       ) : (
         <Paper
           role="dialog" aria-label="Greenie AI assistant"

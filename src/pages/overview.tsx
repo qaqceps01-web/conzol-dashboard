@@ -37,7 +37,7 @@ import IconButton from "@mui/material/IconButton";
 import { RagChip } from "@/components/ui";
 import { CountPill, DeltaPill, PillTabs, PlanMeter, VCard, RADIUS } from "@/components/vp-ui";
 import {
-  COST_LIMIT, DELAY_LIMIT, DRAWING_DISCS, LEVEL_LABEL, controlStats, costSplit, docsOf, drawingStats, fmtDate, fmtMB,
+  COST_LIMIT, DELAY_LIMIT, DRAWING_DISCS, LEVEL_COLOUR_TH, LEVEL_LABEL, LEVEL_RULE, controlStats, costSplit, docsOf, drawingStats, fmtDate, fmtMB,
   PLAN_SCOPE_LABEL, inPlanScope, planScopeCounts, type PlanScope,
   isCostly, isItp, isLate, isLateDrawing, isRfi, issueCounts, issueStateFilter, issuesWhere, levelOf, punchStats, summarizeDocs,
   type DocBucket, type IssueState, type Level, type ProjectHealth, type Rag,
@@ -50,9 +50,9 @@ type LevelFilter = Level | "all";
 /** Opens the project detail dialog (replaces the old per-project pages). */
 export const OpenProject = createContext<(code: string) => void>(() => {});
 const LEVEL_META: Record<Level, { bg: string; fg: string; color: string; rule: string }> = {
-  high: { bg: "error.light", fg: "error.dark", color: "error.main", rule: "เกินทั้งเงินและเวลา" },
-  medium: { bg: "warning.light", fg: "warning.dark", color: "warning.main", rule: "เกินอย่างใดอย่างหนึ่ง" },
-  low: { bg: "success.light", fg: "success.dark", color: "success.main", rule: "ไม่เกินเกณฑ์" },
+  high: { bg: "error.light", fg: "error.dark", color: "error.main", rule: LEVEL_RULE.high },
+  medium: { bg: "warning.light", fg: "warning.dark", color: "warning.main", rule: LEVEL_RULE.medium },
+  low: { bg: "success.light", fg: "success.dark", color: "success.main", rule: LEVEL_RULE.low },
 };
 const LEVELS: Level[] = ["high", "medium", "low"];
 const RAG_TONE: Record<Rag, "success" | "warning" | "error"> = { green: "success", amber: "warning", red: "error" };
@@ -98,8 +98,8 @@ function PriorityDonut({ list, level, onLevel }: { list: ProjectHealth[]; level:
             sx={{ justifyContent: "flex-start", gap: 1, px: 1, py: 0.5, borderRadius: 2, bgcolor: level === l ? LEVEL_META[l].bg : "transparent", "&:hover": { bgcolor: "grey.50" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}
           >
             <Box sx={{ width: 7, height: 7, borderRadius: 999, bgcolor: LEVEL_META[l].color, flexShrink: 0 }} />
-            <Typography sx={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap" }}>{LEVEL_LABEL[l]} {count(l)}</Typography>
-            <Typography variant="caption" color="text.secondary" noWrap>{LEVEL_META[l].rule}</Typography>
+            <Typography sx={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap" }}>{LEVEL_COLOUR_TH[l]} · {LEVEL_LABEL[l]} {count(l)}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: "left", lineHeight: 1.35 }}>{LEVEL_META[l].rule}</Typography>
           </ButtonBase>
         ))}
       </Stack>
@@ -343,10 +343,17 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
     const showOwner = (name: string) => (owner: string, state: IssueState, rows: Issue[]) =>
       setIssues({ title: `${code} · ${owner} · ${name} · ${state === "overdue" ? "Overdue" : "Open"}`, rows });
     return (
-      <TableRow key={code} hover onClick={() => openProject(code)} sx={{ cursor: "pointer", "&:hover td": { bgcolor: "grey.50" } }}>
+      <TableRow key={code} hover sx={{ "&:hover td": { bgcolor: "grey.50" } }}>
         <TableCell sx={{ ...cellSx, pl: group === "plant" ? 3.5 : 2.5, position: "sticky", left: 0, zIndex: 1, bgcolor: "background.paper", minWidth: 144, maxWidth: 154 }}>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Typography sx={{ fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap" }}>{code}</Typography>
+            {/* Only the project code opens the detail (owner: a click anywhere in the row opened it too easily). */}
+            <ButtonBase
+              onClick={() => openProject(code)}
+              aria-label={`${code} · Open project detail`}
+              sx={{ fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap", color: "primary.main", textDecoration: "underline", textUnderlineOffset: 3, borderRadius: 1, px: 0.5, mx: -0.5, "&:hover": { bgcolor: "primary.light" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}
+            >
+              {code}
+            </ButtonBase>
             <LevelPill level={levelOf(h)} />
           </Stack>
           <Typography color="text.secondary" component="div" sx={{ fontSize: 11.5, lineHeight: 1.4 }}>{h.project.name}</Typography>
@@ -534,7 +541,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
             <Box component="span" sx={{ "& > span": { fontSize: 10.5 } }}><CountPill n={sortedAll.length} /></Box>
             {picked ? <Chip size="small" color="primary" label={`แสดงเฉพาะ ${picked} · ดูทั้งหมด`} onClick={onClearPick} onDelete={onClearPick} /> : null}
           </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10.5 }}>คลิกแถวเพื่อดูรายละเอียดโครงการ · คลิกตัวเลขเพื่อดูเอกสาร · ชี้หัวคอลัมน์เพื่อดูนิยาม</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10.5 }}>คลิกรหัสโครงการเพื่อดูรายละเอียด · คลิกตัวเลขเพื่อดูเอกสาร · ชี้หัวคอลัมน์เพื่อดูนิยาม</Typography>
         </Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} useFlexGap sx={{ flexWrap: "wrap" }}>
           <PillTabs
@@ -796,7 +803,7 @@ export function OverviewPage() {
               </Grid>
             </Grid>
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-              เกณฑ์: ล่าช้าเกิน {DELAY_LIMIT} วัน · ค่าเสียหายเกิน {COST_LIMIT}% ของงบ · ชี้ที่ช่องเพื่อดูเหตุผล (rule-based ไม่ใช่ AI)
+              <b>เกณฑ์สี</b> (ใช้ทั้ง Donut และ Heatmap · rule-based ไม่ใช่ AI): {LEVELS.map((l) => `${LEVEL_COLOUR_TH[l]} = ${LEVEL_RULE[l]}`).join(" · ")} · ช้า = จำนวนวันที่ล่าช้ากว่าแผน ณ วันนี้ · เสียเงิน = NCR · CAR · FCR · DCR · ECN · VO · Rework เทียบงบโครงการ · ชี้ที่ช่องเพื่อดูว่าเกินเกณฑ์ไหน
               <br />* จำนวนวันที่ช้า = เทียบผลงานวันนี้กับแผนงาน ไม่ใช่การคาดการณ์ (แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning) · ค่าเสียหายเป็นข้อมูลตัวอย่างจนกว่าจะดึงจาก PDF ได้
             </Typography>
           </VCard>

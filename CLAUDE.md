@@ -28,8 +28,10 @@ the **ConZol Dashboard** (QCD charts, chart reference) and the **ConZol** docume
     answer a question, and every number drills down. **No summary cards of any kind** (neither narrative takeaway
     boxes nor KPI number cards). The owner found them not useful, so they were removed. Quick links to the other
     platforms live in the sidebar.
-11. **Drawing tracking** (from the ConZol Dashboard Engineering page): drawings issued vs the MDL plan, IFC %, key drawings
-    per discipline, late drawings, and drawings used on site before IFC. The left panel (cumulative drawing trend with the work S-curve
+11. **Drawing tracking** (Engineering Phase page): drawings submitted vs the MDL plan (bars green / yellow / red), key drawings
+    per discipline as submitted / due-by-plan sheets (no IFC status; CE and EE lists = the owner's MDL highlights), Remaining
+    (planned, not submitted on plan) and Overdue (submitted, not approved by due date). "Not final on site" was removed.
+    Submitted = submitted in ConZol (IFA counts). The trend's IFC line is off by default and can be switched on. The left panel (cumulative drawing trend with the work S-curve
     as lines in each chart) is **open by default**; there is no "Progress vs plan" panel on this page (owner, Dec 2026). The Trend panel covers all projects, or one
     project after clicking its name; the Trend button hides it.
 
@@ -51,10 +53,24 @@ Use **npm**, not bun. Bun's hard-linked installs leave empty package folders on 
 ```
 src/data/types.ts      domain model (Project, ConzolDoc, Issue, Rework, DailyReport)
 src/data/seed.ts       deterministic MOCK data (AS_OF = 2026-11-30); swap for real loaders later
+                       Real project list (name, plant, category) overlays it from data/private/projects.json (git-ignored);
+                       plants SLP·STL·SKK·SKW·STS·EXT and categories Cement·Power Plant·Solar·Other are in types.ts.
 src/data/metrics.ts    ALL KPI formulas and thresholds: pages and Greenie read only from here
 src/components/        ui.tsx (PageHeader, KpiCard, Panel, RagChip, TypeChip…), detail.tsx (drill-downs), grids
-src/pages/overview.tsx THE ONLY PAGE (owner, Dec 2026): one executive page per OneDrive/ConZol/1st.page template;
-                       every detail opens in a dialog (project detail, document lists). Do not add pages back.
+src/main.tsx           FOUR pages, the routes of the top nav (owner, Dec 2026). Every detail opens in a dialog
+                       (project detail, document lists); add a page only when the owner asks for one:
+                         /            Overview          (OverviewPage, overview.tsx)
+                         /documents   Document Status   (DocumentStatusPage, also in overview.tsx)
+                         /engineering Engineering       (EngineeringPage, engineering.tsx)
+                         /execution   Execution         (ExecutionPage, execution.tsx + execution-corrective.tsx)
+src/pages/overview.tsx Overview: the executive page per OneDrive/ConZol/1st.page template. Document Status (requirement 8)
+                       lives in the same file.
+src/pages/engineering.tsx Engineering Phase: drawing tracking vs the MDL (requirement 11).
+src/pages/execution.tsx Execution · Control (owner asked, Dec 2026): ITP/RFI raised vs plan and inspection results, from the
+                       contractors' status file. Data: src/data/inspection*.ts; real file data/private/inspection.json is made by
+                       scripts/import-status-update.py (git-ignored); without it the page shows a fictional mock seed.
+                       One page, NO tabs (owner, Dec 2026): section ITP/RFI (real or mock) then section NCR/CAR
+                       (execution-corrective.tsx; mock seed; Impact waits for OCR). Change docs and Punchlist are not built yet.
 src/features/greenie/  chatbot UI + answer engine
 src/app/               theme (STS design tokens) + layout (navy sidebar, VP/PM toggle) + scope (Plant → Category → Project filter)
 ```

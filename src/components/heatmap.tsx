@@ -6,7 +6,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Stack from "@mui/material/Stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LEVEL_LABEL, fmtMB, levelOf, type Level, type ProjectHealth } from "@/data/metrics";
+import { COST_LIMIT, DELAY_LIMIT, LEVEL_COLOUR_TH, LEVEL_LABEL, LEVEL_RULE, fmtMB, isCostly, isLate, levelOf, type Level, type ProjectHealth } from "@/data/metrics";
 
 interface Rect { x: number; y: number; w: number; h: number }
 interface Item { key: string; a: number }
@@ -91,7 +91,8 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
             title={
               <Box sx={{ fontSize: 9, lineHeight: 1.5 }}>
                 <b>{h.project.code}</b> · {h.project.name}<br />
-                Priority {LEVEL_LABEL[lv]} · งบ {h.project.budgetMB.toLocaleString()} MB<br />
+                Priority {LEVEL_LABEL[lv]} ({LEVEL_COLOUR_TH[lv]}) · งบ {h.project.budgetMB.toLocaleString()} MB<br />
+                ช้า {h.behindDays} วัน {isLate(h) ? `> ${DELAY_LIMIT} = เกินเกณฑ์` : `≤ ${DELAY_LIMIT} = ไม่เกิน`} · เสียเงิน {h.costPct.toFixed(1)}% ของงบ {isCostly(h) ? `> ${COST_LIMIT}% = เกินเกณฑ์` : `≤ ${COST_LIMIT}% = ไม่เกิน`}<br />
                 เงินที่เสีย +{fmtMB(h.costTotal)} MB{probs.length ? ` · ${probs.map((p) => `${p.name} ${fmtMB(p.mb)}`).join(" · ")}` : ""}<br />
                 {h.behindDays ? `${h.behindDays} days late` : "On plan"}
                 {h.reasons.length ? <><br />{h.reasons.join(" · ")}</> : null}
@@ -141,7 +142,7 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
       {(["high", "medium", "low"] as Level[]).map((lv) => (
         <Stack key={lv} direction="row" spacing={0.5} alignItems="center">
           <Box sx={{ width: 8, height: 8, bgcolor: TONE[lv].bg }} />
-          <Typography variant="caption" color="text.secondary">{LEVEL_LABEL[lv]}</Typography>
+          <Tooltip title={LEVEL_RULE[lv]}><Typography variant="caption" color="text.secondary">{LEVEL_COLOUR_TH[lv]} · {LEVEL_LABEL[lv]}</Typography></Tooltip>
         </Stack>
       ))}
     </Stack>

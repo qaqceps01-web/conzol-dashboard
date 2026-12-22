@@ -44,6 +44,9 @@ Legend` (ui.tsx) · `DocStatusTable` (all-project or per-discipline status, with
 `MatrixTable`, `CountButton`, `PctText` (matrix.tsx: project rows that expand to discipline rows, navy grouped
 column headers, sticky TOTAL row, every count clickable).
 
+Document status tables show each column's meaning (`DOC_COLUMN_HELP`) on the header tooltip **and** as a list under the table.
+Greenie's launcher is the mascot icon only and can be dragged (position kept in localStorage).
+
 Choice toggles (`PillTabs`) are a bordered segmented control with dividers; the selected segment is light blue
 with navy bold text, so it reads as clickable (owner's reference). The owner's screen must show the Projects table
 without horizontal scroll at about 2200 px: keep columns sized to content, without fixed minimum widths.
@@ -70,10 +73,12 @@ Plan filter (All · With plan · No plan = has a plan date in ConZol or not) →
 (`components/submission-chart.tsx`: bars per week/month on the right axis, cumulative lines on the left, table below with
 clickable period counts; the two axes are intentional, after the owner's ConZol chart) → all-project status table.
 No Plant → Category → Project drill panel (the owner removed it; use the top-bar scope).
-The **เทียบ S-Curve งาน กับ Progress เอกสาร** button (`CompareButton`, on both the submission chart and the
+The **เทียบ S-Curve งาน กับ Progress RFI** button (`CompareButton`, on both the submission chart and the
 project S-curve card) swaps the chart for `ProgressCompare` (`components/progress-compare.tsx`,
-`progressCompare()` in metrics): S-curves in % on one scale, blue = documents (planned ones only), orange = work
-(budget-weighted), dashed = plan, solid = actual, faded monthly document bars, and a table with each side's gap to plan (no documents − work row: owner removed it).
+`progressCompare()` in metrics): S-curves in % on one scale, blue = **RFI** (planned ones only; owner: RFI reflects money and
+progress best), orange = work (budget-weighted; work is orange on every S-curve), teal = budget used (% of budget, MOCK),
+dashed = plan, solid = actual, faded monthly RFI bars, a **manpower strip** under it (people/day, own axis, MOCK until the
+Daily Report history is loaded; `ManpowerStrip` in s-curve.tsx), and a table with each side's gap to plan plus budget and manpower rows.
 On the S-curve card only the four curves show.
 With no project chosen, the button first asks which project ("ดูรวมทุกโครงการ" is the last choice).
 The chart header also has its own project filter (`components/project-filter.tsx`, after the owner's reference:

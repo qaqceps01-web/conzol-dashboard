@@ -24,12 +24,14 @@ import { LinePlot } from "@mui/x-charts/LineChart";
 import { useCallback, useMemo, useState } from "react";
 import { COMPARE_CHART } from "@/app/theme/theme";
 import { DocListDialog } from "@/components/detail";
-import { SCurveChart } from "@/components/s-curve";
+import { MOCK_NOTE, SCurveChart, fmtPeople } from "@/components/s-curve";
+import { SeriesFilter, type SeriesOption } from "@/components/series-filter";
 import { VCard } from "@/components/vp-ui";
 import { progressCompare, type CompareBucket, type ProjectHealth } from "@/data/metrics";
 import type { ConzolDoc } from "@/data/types";
 
 const pct = (v: number | null) => (v == null ? "—" : `${v.toFixed(0)}%`);
+const fmtRfi = (v: number | null) => (v == null ? "—" : `${v.toLocaleString()} RFI`);
 /** Difference in percentage points, from the rounded values shown on screen. */
 const gap = (a: number | null, b: number | null) => (a == null || b == null ? null : Math.round(a) - Math.round(b));
 const signed = (v: number | null) => (v == null ? "—" : v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
@@ -40,12 +42,12 @@ const behind = (v: number) => (v === 0 ? "On plan" : v > 0 ? `${v}% ahead of pla
 export function CompareButton({ on, disabled, onClick }: { on: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <Button variant={on ? "outlined" : "contained"} aria-pressed={on} disabled={disabled} onClick={onClick} startIcon={on ? <CloseRoundedIcon /> : <TimelineRoundedIcon />} sx={{ fontWeight: 700, px: 2 }}>
-      {on ? "ปิดการเทียบ" : "เทียบ S-Curve งาน กับ Progress เอกสาร"}
+      {on ? "ปิดการเทียบ" : "เทียบ S-Curve งาน กับ Progress RFI"}
     </Button>
   );
 }
 
-const COMPARE_HINT = <><b>น้ำเงิน = เอกสาร</b> · <b>ส้ม = งาน</b> · เส้นประ = แผน · เส้นทึบ = จริง</>;
+const COMPARE_HINT = <><b>น้ำเงิน = RFI</b> · <b>ส้ม = งาน</b> · <b>เขียวอมฟ้า = Budget ที่ใช้ไป</b> · <b>ม่วง = Manpower</b> (ดูค่าที่ชี้หรือในตาราง) · เส้นประ = แผน · เส้นทึบ = จริง · แท่ง = RFI รายเดือน (แกนขวา)</>;
 
 /** Work S-curve of one project, with its own switch to add the document curves. */
 export function SCurveCard({ h }: { h: ProjectHealth }) {
@@ -53,7 +55,7 @@ export function SCurveCard({ h }: { h: ProjectHealth }) {
   return (
     <VCard
       title={`Progress (S-curve) · ${h.project.code}`}
-      hint={on ? <>{COMPARE_HINT}<br />เอกสารนับเฉพาะที่มีแผน · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</> : <>ความคืบหน้างานเทียบแผน · แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</>}
+      hint={on ? <>{COMPARE_HINT}<br />RFI นับเฉพาะที่มีแผน · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning · * {MOCK_NOTE}</> : <>ความคืบหน้างาน (ส้ม) เทียบแผน + Budget ที่ใช้ไป + Manpower · แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning · * {MOCK_NOTE}</>}
       action={<CompareButton on={on} onClick={() => setOn((v) => !v)} />}
     >
       {on ? <ProgressCompare codes={[h.project.code]} curvesOnly /> : <SCurveChart h={h} />}
@@ -65,6 +67,10 @@ export function SCurveCard({ h }: { h: ProjectHealth }) {
 export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curvesOnly?: boolean }) {
   const data = useMemo(() => progressCompare(codes), [codes.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dialog, setDialog] = useState<{ filter: (d: ConzolDoc) => boolean; title: string } | null>(null);
+  const [shown, setShown] = useState<string[]>([
+    ...(curvesOnly ? [] : ["per-plan", "per-submitted"]),
+    "docs-plan", "docs-actual", "work-plan", "work-actual", "spend", "manpower",
+  ]);
   // Long timelines: open the table with the current month in view.
   const showCurrent = useCallback((cell: HTMLTableCellElement | null) => {
     const box = cell?.closest<HTMLElement>("[data-scroll]");
@@ -75,17 +81,31 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
   if (!now) return <Typography color="text.secondary" sx={{ py: 4 }}>ไม่มีข้อมูลตามตัวกรอง</Typography>;
   const workGap = gap(now.work.actual, now.work.plan)!;
   const docGap = gap(now.docs.actual, now.docs.plan)!;
+  const peopleMax = Math.ceil((Math.max(10, ...data.map((b) => b.manpower ?? 0)) * 1.15) / 10) * 10;
 
-  const lines = [
-    { id: "docs-plan", label: "เอกสาร · แผน", color: COMPARE_CHART.docs, dashed: true, now: now.docs.plan, data: data.map((b) => b.docs.plan) },
-    { id: "docs-actual", label: "เอกสาร · ส่งจริง", color: COMPARE_CHART.docs, dashed: false, now: now.docs.actual, data: data.map((b) => b.docs.actual) },
+  const bars = [
+    { id: "per-plan", label: "RFI รายเดือน · แผน", color: COMPARE_CHART.bar.plan, data: data.map((b) => b.per.plan) },
+    { id: "per-submitted", label: "RFI รายเดือน · ส่งจริง", color: COMPARE_CHART.bar.submitted, data: data.map((b) => b.per.submitted) },
+  ];
+  const lines: { id: string; label: string; color: string; dashed: boolean; now: number | null; data: (number | null)[]; people?: boolean }[] = [
+    { id: "docs-plan", label: "RFI · แผน", color: COMPARE_CHART.docs, dashed: true, now: now.docs.plan, data: data.map((b) => b.docs.plan) },
+    { id: "docs-actual", label: "RFI · ส่งจริง", color: COMPARE_CHART.docs, dashed: false, now: now.docs.actual, data: data.map((b) => b.docs.actual) },
     { id: "work-plan", label: "งาน · แผน", color: COMPARE_CHART.work, dashed: true, now: now.work.plan, data: data.map((b) => b.work.plan) },
     { id: "work-actual", label: "งาน · จริง", color: COMPARE_CHART.work, dashed: false, now: now.work.actual, data: data.map((b) => b.work.actual) },
+    { id: "spend", label: "Budget · ใช้ไปสะสม (% ของงบ) *", color: COMPARE_CHART.spend, dashed: false, now: now.spend, data: data.map((b) => b.spend), people: false },
+    { id: "manpower", label: "Manpower · คน/วัน *", color: COMPARE_CHART.manpower, dashed: false, now: now.manpower, data: data.map((b) => b.manpower), people: true },
   ];
+  const filterItems: SeriesOption[] = [
+    ...(curvesOnly ? [] : bars.map((b) => ({ id: b.id, label: b.label, color: b.color, kind: "bar" as const }))),
+    ...lines.map((l) => ({ id: l.id, label: l.label, color: l.color, kind: "line" as const })),
+  ];
+  const visibleBars = curvesOnly ? [] : bars.filter((b) => shown.includes(b.id));
+  const visibleLines = lines.filter((l) => shown.includes(l.id));
+
   const openDocs = (b: CompareBucket, actual: boolean) =>
     setDialog({
-      title: `${actual ? "Submitted" : "Planned"} cumulative to ${b.label}`,
-      filter: (d) => codes.includes(d.projectCode) && !!d.planDate && (actual ? !!d.submitDate && d.submitDate <= b.to : d.planDate <= b.to),
+      title: `RFI ${actual ? "submitted" : "planned"} cumulative to ${b.label}`,
+      filter: (d) => codes.includes(d.projectCode) && d.docType === "RFI" && !!d.planDate && (actual ? !!d.submitDate && d.submitDate <= b.to : d.planDate <= b.to),
     });
 
   const cellSx = { px: 0.75, py: 0.5, fontSize: 9, fontVariantNumeric: "tabular-nums", borderRight: 1, borderRightColor: "divider", minWidth: 36 } as const;
@@ -103,38 +123,44 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
       { label: "จริง", cell: (b) => pct(b.work.actual) },
       { label: "Ahead / behind", cell: (b) => delta(gap(b.work.actual, b.work.plan)) },
     ] },
-    { group: "เอกสาร", color: COMPARE_CHART.docs, items: [
+    { group: "RFI", color: COMPARE_CHART.docs, items: [
       { label: "แผน", cell: (b) => link(b, b.docs.plan, false) },
       { label: "ส่งจริง", cell: (b) => link(b, b.docs.actual, true) },
       { label: "Ahead / behind", cell: (b) => delta(gap(b.docs.actual, b.docs.plan)) },
     ] },
+    { group: "Budget *", color: COMPARE_CHART.spend, items: [{ label: "ใช้ไป % งบ", cell: (b) => pct(b.spend) }] },
+    { group: "Manpower *", color: COMPARE_CHART.manpower, items: [{ label: "คน / วัน", cell: (b) => (b.manpower == null ? "—" : b.manpower.toLocaleString()) }] },
   ];
 
   return (
     <>
-      <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: "wrap", mb: 1 }}>
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>ณ วันนี้</Typography>
-        <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.work }}>งาน {pct(now.work.actual)}</Box> · {behind(workGap)}</Typography>
-        <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.docs }}>เอกสาร {pct(now.docs.actual)}</Box> · {behind(docGap)}</Typography>
+      <Stack direction="row" spacing={2} useFlexGap alignItems="center" justifyContent="space-between" sx={{ flexWrap: "wrap", mb: 1 }}>
+        <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>ณ วันนี้</Typography>
+          <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.work }}>งาน {pct(now.work.actual)}</Box> · {behind(workGap)}</Typography>
+          <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.docs }}>RFI {pct(now.docs.actual)}</Box> · {behind(docGap)}</Typography>
+          <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.spend }}>Budget ใช้ไป {pct(now.spend)}</Box> · Manpower {now.manpower?.toLocaleString() ?? "—"} คน/วัน *</Typography>
+        </Stack>
+        <SeriesFilter items={filterItems} value={shown} onApply={setShown} />
       </Stack>
 
       <Box sx={{ overflowX: "auto" }}><Box sx={{ minWidth: 490 }}>
         <ChartContainer
+          key={visibleBars.length ? "bars" : "lines"}
           height={curvesOnly ? 320 : 400}
           skipAnimation
           margin={{ left: 3, right: 3, top: 11, bottom: 3 }}
           xAxis={[{ id: "period", scaleType: "band", data: data.map((b) => b.label), categoryGapRatio: 0.35, barGapRatio: 0.08 }]}
           yAxis={[
-            { id: "pct", position: "left", width: 45, min: 0, max: 100, label: "Cumulative (%)", valueFormatter: (v: number) => `${v}%` },
+            { id: "pct", position: "left", width: 60, min: 0, max: 100, label: "Cumulative (%)", valueFormatter: (v: number) => `${v}%` },
             // Head room keeps the monthly bars in the lower part, under the curves.
-            ...(curvesOnly ? [] : [{ id: "per", position: "right" as const, width: 43, min: 0, max: Math.max(4, ...data.map((b) => Math.max(b.per.plan, b.per.submitted ?? 0))) * 2, label: "Monthly (docs)" }]),
+            ...(visibleBars.length ? [{ id: "per", position: "right" as const, width: 43, min: 0, max: Math.max(4, ...data.map((b) => Math.max(b.per.plan, b.per.submitted ?? 0))) * 2, label: "Monthly (RFI)" }] : []),
+            // Manpower has its own scale (no visible axis yet: its tick labels do not render in this chart). Read values on hover or in the table.
+            { id: "people", position: "none" as const, min: 0, max: peopleMax },
           ]}
           series={[
-            ...(curvesOnly ? [] : [
-              { type: "bar" as const, id: "per-plan", yAxisId: "per", label: "Docs planned in month", color: COMPARE_CHART.bar.plan, data: data.map((b) => b.per.plan) },
-              { type: "bar" as const, id: "per-submitted", yAxisId: "per", label: "Docs submitted in month", color: COMPARE_CHART.bar.submitted, data: data.map((b) => b.per.submitted) },
-            ]),
-            ...lines.map((l) => ({ type: "line" as const, id: l.id, yAxisId: "pct", label: l.label, color: l.color, data: l.data, curve: "monotoneX" as const, valueFormatter: pct })),
+            ...visibleBars.map((b) => ({ type: "bar" as const, id: b.id, yAxisId: "per", label: b.label, color: b.color, data: b.data, valueFormatter: fmtRfi })),
+            ...visibleLines.map((l) => ({ type: "line" as const, id: l.id, yAxisId: l.people ? "people" : "pct", label: l.label, color: l.color, data: l.data, curve: "monotoneX" as const, valueFormatter: l.people ? fmtPeople : pct })),
           ]}
           sx={{
             "& .MuiBarElement-root": { fillOpacity: 0.3 },
@@ -146,27 +172,34 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
           <BarPlot />
           <LinePlot />
           <ChartsReferenceLine x={now.label} lineStyle={{ strokeDasharray: "3 4" }} label="This month" labelStyle={{ fontSize: 7.5 }} labelAlign="start" />
-          <ChartsAxisHighlight x="band" />
           <ChartsXAxis axisId="period" />
           <ChartsYAxis axisId="pct" />
-          {curvesOnly ? null : <ChartsYAxis axisId="per" />}
+          {visibleBars.length ? <ChartsYAxis axisId="per" /> : null}
+          <ChartsAxisHighlight x="band" />
           <ChartsTooltip trigger="axis" />
         </ChartContainer>
       </Box></Box>
 
       <Stack direction="row" spacing={2.5} useFlexGap sx={{ flexWrap: "wrap", mt: 1, mb: 1.5 }}>
-        {lines.map((l) => (
+        {visibleBars.map((b) => (
+          <Stack key={b.id} direction="row" spacing={0.75} alignItems="center">
+            <Box sx={{ width: 10, height: 10, borderRadius: "2px", bgcolor: b.color, opacity: 0.35 }} />
+            <Typography variant="caption" color="text.secondary">{b.label}</Typography>
+          </Stack>
+        ))}
+        {visibleLines.map((l) => (
           <Stack key={l.id} direction="row" spacing={0.75} alignItems="center">
             <Box sx={{ width: 15, borderTop: "2px", borderStyle: l.dashed ? "dashed" : "solid", borderColor: l.color }} />
             <Typography variant="caption" color="text.secondary">{l.label}</Typography>
-            <Typography variant="caption" sx={{ fontWeight: 700 }}>{pct(l.now)}</Typography>
+            <Typography variant="caption" sx={{ fontWeight: 700 }}>{l.people ? fmtPeople(l.now) : pct(l.now)}</Typography>
           </Stack>
         ))}
       </Stack>
 
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>* {MOCK_NOTE}</Typography>
       {curvesOnly ? null : (
       <Box data-scroll sx={{ overflowX: "auto", border: 1, borderColor: "divider", position: "relative" }}>
-        <Table size="small" aria-label="Work and document progress per month">
+        <Table size="small" aria-label="Work, RFI, budget and manpower per month">
           <TableHead>
             <TableRow>
               <TableCell colSpan={2} sx={{ ...headSx, position: "sticky", left: 0, zIndex: 2 }} />

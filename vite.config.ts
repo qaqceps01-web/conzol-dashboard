@@ -8,4 +8,11 @@ export default defineConfig({
   base: "./",
   plugins: [react()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  server: {
+    watch: {
+      // OneDrive locks files it is syncing (EBUSY) and the watcher then crashes
+      // the whole dev server. Only src/ matters to the app, so skip the rest.
+      ignored: ["**/.github/**", "**/data/private/**", "**/*.pdf"],
+    },
+  },
 });

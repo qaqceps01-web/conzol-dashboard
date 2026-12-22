@@ -12,7 +12,23 @@ import {
   type Project,
   type PunchItem,
   type Rework,
+  type PlantCode,
+  type ProjectCategory,
+  type RealProject,
 } from "./types";
+
+/**
+ * Real project list (names, plant, category only), when data/private/projects.json exists. Vite resolves the glob;
+ * node scripts (data:check) have no import.meta.glob, so they fall back to the fictional list below.
+ */
+function loadRealProjects(): RealProject[] | undefined {
+  try {
+    return Object.values(import.meta.glob<RealProject[]>("/data/private/projects.json", { eager: true, import: "default" }))[0];
+  } catch {
+    return undefined;
+  }
+}
+export const REAL_PROJECTS = loadRealProjects();
 
 export const AS_OF = "2026-11-30";
 
@@ -38,26 +54,25 @@ export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTi
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
 // ---------- projects ----------
-type Def = [code: string, name: string, plant: string, cat: Project["category"], budget: number, start: string, months: number, risk: number, pm: string, ctr: string];
+type Def = [code: string, name: string, plant: PlantCode, cat: ProjectCategory, budget: number, start: string, months: number, risk: number, pm: string, ctr: string];
 const DEFS: Def[] = [
-  ["STSBPP", "STS 9.9 MW Biomass Power Plant", "STS", "Power", 1450, "2026-02-01", 20, 1.35, "Somchai K.", "SKK"],
+  ["STSBPP", "STS 9.9 MW Biomass Power Plant", "STS", "Power Plant", 1450, "2026-02-01", 20, 1.35, "Somchai K.", "SKK"],
   ["SKK-KK3", "Kiln Line 3 (KK3) Upgrade", "SKK", "Cement", 980, "2025-11-01", 18, 1.1, "Narin P.", "TCC"],
   ["SKW-LC3", "LC3 Grinding Cement", "SKW", "Cement", 760, "2026-01-15", 16, 0.8, "Pimchanok S.", "NAW"],
-  ["TLG-WHR", "Waste Heat Recovery Power Plant", "TLG", "Power", 1220, "2025-09-01", 22, 1.5, "Anucha T.", "PSE"],
-  ["LPG-SOL", "Solar Roof 0.97 MWp", "LPG", "Solar", 48, "2026-06-01", 7, 0.7, "Kanya R.", "SLR"],
-  ["TSG-BYP", "Kiln Bypass System", "TSG", "Cement", 310, "2026-03-01", 12, 1.2, "Wichai M.", "TCC"],
+  ["STL-WHR", "Waste Heat Recovery Power Plant", "STL", "Power Plant", 1220, "2025-09-01", 22, 1.5, "Anucha T.", "PSE"],
+  ["SLP-SOL", "Solar Roof 0.97 MWp", "SLP", "Solar", 48, "2026-06-01", 7, 0.7, "Kanya R.", "SLR"],
+  ["SKW-BYP", "Kiln Bypass System", "SKW", "Cement", 310, "2026-03-01", 12, 1.2, "Wichai M.", "TCC"],
   ["SKK-CMR", "Coal Mill Revamp", "SKK", "Cement", 220, "2026-04-01", 10, 0.65, "Narin P.", "SKK"],
   ["SKW-CLR", "Clinker Cooler Retrofit", "SKW", "Cement", 540, "2025-12-01", 15, 0.95, "Pimchanok S.", "NAW"],
-  ["STS-SUB", "Substation 115 kV", "STS", "Utility", 185, "2026-05-01", 11, 0.9, "Somchai K.", "PSE"],
-  ["TLG-AFF", "Alternative Fuel Feeding", "TLG", "Cement", 265, "2026-02-15", 13, 1.0, "Anucha T.", "SKK"],
-  ["LPG-SIL", "Cement Silo & Packing", "LPG", "Cement", 430, "2025-10-01", 17, 0.75, "Kanya R.", "TCC"],
-  ["TSG-WTP", "Water Treatment Plant", "TSG", "Utility", 120, "2026-07-01", 9, 0.85, "Wichai M.", "NAW"],
+  ["STS-SUB", "Substation 115 kV", "STS", "Other", 185, "2026-05-01", 11, 0.9, "Somchai K.", "PSE"],
+  ["STL-AFF", "Alternative Fuel Feeding", "STL", "Cement", 265, "2026-02-15", 13, 1.0, "Anucha T.", "SKK"],
+  ["SLP-SIL", "Cement Silo & Packing", "SLP", "Cement", 430, "2025-10-01", 17, 0.75, "Kanya R.", "TCC"],
+  ["EXT-WTP", "Water Treatment Plant", "EXT", "Other", 120, "2026-07-01", 9, 0.85, "Wichai M.", "NAW"],
   ["SKW-RDF", "RDF Feeding System", "SKW", "Cement", 350, "2026-01-01", 14, 1.25, "Pimchanok S.", "TCC"],
   ["SKK-SOL", "Floating Solar 8 MWp", "SKK", "Solar", 260, "2026-03-15", 11, 0.8, "Narin P.", "SLR"],
-  ["TLG-DUST", "Dust Collector Upgrade", "TLG", "Cement", 150, "2026-04-15", 10, 1.15, "Anucha T.", "PSE"],
-  ["STS-ASH", "Ash Handling System", "STS", "Utility", 95, "2026-06-15", 8, 0.7, "Somchai K.", "NAW"],
+  ["STL-DUST", "Dust Collector Upgrade", "STL", "Cement", 150, "2026-04-15", 10, 1.15, "Anucha T.", "PSE"],
+  ["STS-ASH", "Ash Handling System", "STS", "Other", 95, "2026-06-15", 8, 0.7, "Somchai K.", "NAW"],
 ];
-const RISK: Record<string, number> = Object.fromEntries(DEFS.map((d) => [d[0], d[7]]));
 
 const logistic = (x: number) => {
   const f = (t: number) => 1 / (1 + Math.exp(-9 * (t - 0.5)));
@@ -68,7 +83,17 @@ const addMonths = (s: string, n: number) => {
   return iso(new Date(d.getFullYear(), d.getMonth() + n, d.getDate()));
 };
 
-export const PROJECTS: Project[] = DEFS.map(([code, name, plant, category, budgetMB, start, months, risk, pm, contractor]) => {
+// With the real list, its names / plant / category replace the fictional ones row by row; budget, schedule, PM and
+// contractor stay MOCK (no source yet). More real projects than mock rows reuse the mock rows in turn.
+const ROWS: Def[] = REAL_PROJECTS?.length
+  ? REAL_PROJECTS.map((r, i) => {
+      const d = DEFS[i % DEFS.length]!;
+      return [r.code, r.name, r.plant, r.category, d[4], d[5], d[6], d[7], d[8], d[9]];
+    })
+  : DEFS;
+const RISK: Record<string, number> = Object.fromEntries(ROWS.map((d) => [d[0], d[7]]));
+
+export const PROJECTS: Project[] = ROWS.map(([code, name, plant, category, budgetMB, start, months, risk, pm, contractor], i) => {
   const finish = addMonths(start, months);
   const total = daysBetween(start, finish);
   const slip = Math.max(0, (risk - 0.78) * 0.16); // fraction of schedule lost; low-risk projects stay on plan
@@ -91,7 +116,7 @@ export const PROJECTS: Project[] = DEFS.map(([code, name, plant, category, budge
     }
     if (m >= finish && m >= slipFinish) break;
   }
-  return { code, name, plant, category, pm, contractor, budgetMB, start, finish, curve, mdlSubmitted: risk < 1.3 };
+  return { code, name, plant, category, no: REAL_PROJECTS?.[i]?.no, pm, contractor, budgetMB, start, finish, curve, mdlSubmitted: risk < 1.3 };
 }).filter((p) => p.start <= AS_OF);
 
 // ---------- quality & change documents (OCR-extracted from ConZol PDFs) ----------
@@ -266,10 +291,11 @@ for (const p of PROJECTS) {
 }
 
 // ---------- key drawings (milestones per discipline) ----------
+// CE and EE lists = the owner's key drawings (highlighted in the MDL template, Dec 2026). ME keeps the earlier list.
 const KEY_LIB: Record<KeyDrawing["discipline"], [string, string][]> = {
-  CE: [["SP", "Site Plan"], ["PL", "Piling"], ["FD", "Foundation"], ["ST", "Structure"], ["RF", "Roof & Cladding"], ["AR", "Architecture"]],
+  CE: [["TS", "Topography Survey Report"], ["AG", "Architectural Drawing - General Notes"], ["SG", "Structural Drawing - General Notes"], ["CV", "Civil Drawing"]],
   ME: [["FS", "Flow Sheet"], ["ML", "Machine List"], ["PR", "Process Requirement"], ["GA", "General Arrangement"], ["LD", "Load Data"], ["FD", "Foundation Data"]],
-  EE: [["SLD", "Single Line Diagram"], ["LL", "Load List"], ["LY", "Equipment Layout"], ["CB", "Cable Schedule"], ["ER", "Earthing"], ["LT", "Lighting"]],
+  EE: [["SLD", "Single Line Diagram"], ["IO", "IO List"], ["CL", "Cable List"], ["ID", "Interlocking Diagram"], ["SL", "Substation Layout"], ["PID", "P&ID Diagram"]],
 };
 export const KEY_DRAWINGS: KeyDrawing[] = [];
 for (const p of PROJECTS) {
@@ -278,14 +304,14 @@ for (const p of PROJECTS) {
   for (const discipline of ["CE", "ME", "EE"] as const) {
     KEY_LIB[discipline].forEach(([code, name], i) => {
       const planDate = addDays(p.start, Math.round(span * (0.05 + i * 0.07 + (discipline === "EE" ? 0.08 : discipline === "ME" ? 0.03 : 0))) + ri(-5, 5));
-      let state: KeyDrawing["state"] = "n";
-      let lateDays = 0;
-      if (planDate <= AS_OF) {
-        const age = daysBetween(planDate, AS_OF);
-        if (age < 90 && rnd() < 0.3 * r * r) { state = "r"; lateDays = age; }
-        else state = rnd() < 0.15 * r ? "a" : "g";
-      } else if (daysBetween(AS_OF, planDate) < 20 && rnd() < 0.2) state = "a";
-      KEY_DRAWINGS.push({ projectCode: p.code, discipline, code, name, planDate, state, lateDays });
+      const sheets = ri(2, 8);
+      const gap = ri(5, 20); // days between the plan dates of consecutive sheets
+      const plans = Array.from({ length: sheets }, (_, k) => addDays(planDate, k * gap));
+      const due = plans.filter((d) => d <= AS_OF).length;
+      let submitted = due && rnd() < 0.3 * r * r ? due - ri(1, Math.max(1, Math.ceil(due * 0.7))) : due;
+      if (submitted === due && due < sheets && rnd() < 0.2) submitted++; // a sheet sent ahead of plan
+      const lateDays = submitted < due ? daysBetween(plans[submitted]!, AS_OF) : 0;
+      KEY_DRAWINGS.push({ projectCode: p.code, discipline, code, name, planDate, sheets, due, submitted, lateDays });
     });
   }
 }
@@ -309,6 +335,19 @@ for (const p of PROJECTS) {
     });
   }
 }
+
+// ---------- MOCK monthly resources for the S-curve charts (owner, Dec 2026: add manpower and budget lines) ----------
+// Manpower = average head count per day in a month (Daily Report rolls up to this once its history is loaded).
+// Spend = cumulative money spent as % of budget (finance source not connected yet). Deterministic: no rnd() call.
+export function mockManpower(p: Project, month: string): number {
+  const mid = `${month}-15`;
+  const t = Math.min(1, Math.max(0, daysBetween(p.start, mid) / daysBetween(p.start, p.finish)));
+  if (mid < p.start) return 0;
+  return Math.max(4, Math.round(Math.round(p.budgetMB / 4 + 40) * Math.sin(Math.PI * Math.min(0.98, Math.max(0.05, t))) * 0.9));
+}
+/** Money leads progress (advance payments, materials on order); riskier projects spend more per % (change, rework). */
+export const mockSpendPct = (p: Project, actualPct: number) =>
+  Math.min(100, 100 * Math.pow(actualPct / 100, 0.8) * (0.94 + 0.12 * (RISK[p.code]! - 0.65)));
 
 // ---------- Punchlist (MOCK: no source connected yet) ----------
 // Punch walks start once construction is past ~55%; riskier projects close fewer items.

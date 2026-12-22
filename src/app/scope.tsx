@@ -15,6 +15,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { HEALTH, type ProjectHealth } from "@/data/metrics";
+import { PLANTS, PROJECT_CATEGORIES } from "@/data/types";
 
 export interface Scope {
   plants: string[];
@@ -25,16 +26,24 @@ const EMPTY: Scope = { plants: [], categories: [], codes: [] };
 const KEY = "pmd.scope.v1";
 
 const ALL = HEALTH.map((h) => h.project);
-export const ALL_PLANTS = [...new Set(ALL.map((p) => p.plant))].sort();
+// Owner's order (SLP, STL, SKK, SKW, STS, External Customer), only plants that have projects.
+export const ALL_PLANTS: string[] = PLANTS.map((p) => p.code).filter((c) => ALL.some((p) => p.plant === c));
+const plantLabel = (code: string) => {
+  const p = PLANTS.find((x) => x.code === code);
+  return !p ? code : p.code === "EXT" ? p.name : `${p.name} ${p.code}`;
+};
+/** Register order (13, 17, 18 … 291, 292 …) for the real list; seed order otherwise. */
+const byNo = (a: { no?: string }, b: { no?: string }) => (a.no && b.no ? parseInt(a.no, 10) - parseInt(b.no, 10) : 0);
 
 const matchPlant = (s: Scope) => (p: (typeof ALL)[number]) => !s.plants.length || s.plants.includes(p.plant);
 const matchCat = (s: Scope) => (p: (typeof ALL)[number]) => !s.categories.length || s.categories.includes(p.category);
 
 export function availableCategories(s: Scope) {
-  return [...new Set(ALL.filter(matchPlant(s)).map((p): string => p.category))].sort();
+  const here = new Set<string>(ALL.filter(matchPlant(s)).map((p) => p.category));
+  return PROJECT_CATEGORIES.filter((c): boolean => here.has(c)) as string[];
 }
 export function availableProjects(s: Scope) {
-  return ALL.filter((p) => matchPlant(s)(p) && matchCat(s)(p));
+  return ALL.filter((p) => matchPlant(s)(p) && matchCat(s)(p)).sort(byNo);
 }
 /** Drop downstream choices that no longer fit the upstream ones. */
 function prune(s: Scope): Scope {
@@ -167,7 +176,7 @@ export function ScopeFilter() {
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "0.8fr 0.8fr 1.4fr" }, gap: 2, mt: 1.5 }}>
           <Group
             title="Plant"
-            items={ALL_PLANTS.map((p) => ({ value: p, label: p, sub: `${ALL.filter((x) => x.plant === p).length} projects` }))}
+            items={ALL_PLANTS.map((p) => ({ value: p, label: plantLabel(p), sub: `${ALL.filter((x) => x.plant === p).length} projects` }))}
             selected={scope.plants}
             onToggle={(v) => setScope({ ...scope, plants: toggle(scope.plants, v) })}
             onClear={() => setScope({ ...scope, plants: [] })}
@@ -181,7 +190,7 @@ export function ScopeFilter() {
           />
           <Group
             title="Project"
-            items={projs.map((p) => ({ value: p.code, label: p.code, sub: p.name }))}
+            items={projs.map((p) => ({ value: p.code, label: p.code, sub: p.no ? `${p.no}. ${p.name}` : p.name }))}
             selected={scope.codes}
             onToggle={(v) => setScope({ ...scope, codes: toggle(scope.codes, v) })}
             onClear={() => setScope({ ...scope, codes: [] })}

@@ -116,10 +116,14 @@ export const CHART_PLAN = "#98A2B3";
 export const HERO_CHART = { surface: "#0A2547", submitted: "#4A9BEA", approved: "#CF7F2A", plan: "#98A2B3" } as const;
 
 /** Work vs documents S-curve: hue = which progress (blue documents, orange work), dashed = plan, solid = actual. */
-export const COMPARE_CHART = { docs: "#1F5FA8", work: "#E8710A", bar: { plan: "#42A5E0", submitted: "#1F5FA8" } } as const;
+/** Work is orange on every S-curve chart (owner, Dec 2026). spend = budget used, manpower = head count (own chart). */
+export const COMPARE_CHART = { docs: "#1F5FA8", work: "#E8710A", spend: "#2AA198", manpower: "#8B6CC8", bar: { plan: "#42A5E0", submitted: "#1F5FA8" } } as const;
 
 /** Document submission chart, after the owner's ConZol chart: bars = per period, lines = cumulative. */
 export const SUBMIT_CHART = {
   bar: { plan: "#42A5E0", submitted: "#1F5FA8", approved: "#22B07D" },
   line: { plan: "#98A2B3", submitted: "#E5534B", approved: "#F59E0B" },
 } as const;
+
+/** ITP / RFI result colours, as on the owner's status sheet: Reject red, Pending orange, On Process yellow, Done green. */
+export const RESULT_TONE = { REJECT: "#DC2626", NOTYET: "#F59E0B", ONGOING: "#FACC15", DONE: "#16A34A" } as const;

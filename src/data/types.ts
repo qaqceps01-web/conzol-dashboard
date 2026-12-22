@@ -20,11 +20,39 @@ export const ISSUE_TYPES: IssueType[] = [...QUALITY_TYPES, ...CHANGE_TYPES];
 export type Party = "Contractor" | "EPS Construction" | "EPS Engineering" | "Owner";
 export type IssueStatus = "Open" | "In review" | "Approved" | "Closed" | "Rejected";
 
+/** Plants as the owner lists them (code → Thai name), in this order. EXT = a customer outside the group. */
+export const PLANTS = [
+  { code: "SLP", name: "ลำปาง" }, { code: "STL", name: "ท่าหลวง" }, { code: "SKK", name: "แก่งคอย" },
+  { code: "SKW", name: "เขาวง" }, { code: "STS", name: "ทุ่งสง" }, { code: "EXT", name: "External Customer" },
+] as const;
+export type PlantCode = (typeof PLANTS)[number]["code"];
+export const PROJECT_CATEGORIES = ["Cement", "Power Plant", "Solar", "Other"] as const;
+export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
+
+/**
+ * One row of the real project list (data/private/projects.json, git-ignored; from the ConZol project register).
+ * Only names, plant and category are real. Budget, schedule and every metric stay MOCK until their sources connect.
+ */
+export interface RealProject {
+  /** Number in the ConZol register ("13", "291"). */
+  no: string;
+  code: string;
+  name: string;
+  /** Name exactly as written in the register. */
+  sourceName: string;
+  plant: PlantCode;
+  category: ProjectCategory;
+  /** Project code used in the contractors' status file (inspection.json), when it differs. */
+  inspectionCode?: string;
+}
+
 export interface Project {
   code: string;
   name: string;
-  plant: string;
-  category: "Power" | "Cement" | "Utility" | "Solar";
+  plant: PlantCode;
+  category: ProjectCategory;
+  /** Register number of a real project (empty for the fictional seed). */
+  no?: string;
   pm: string;
   contractor: string;
   budgetMB: number;
@@ -65,9 +93,15 @@ export interface KeyDrawing {
   discipline: "CE" | "ME" | "EE";
   code: string;
   name: string;
+  /** Plan date of the first sheet. */
   planDate: string;
-  /** g = IFC · a = submitted, not final · r = late (not submitted, plan passed) · n = not due yet */
-  state: "g" | "a" | "r" | "n";
+  /** Sheets of this key drawing in the MDL. */
+  sheets: number;
+  /** Sheets whose MDL plan date has passed (the "plan" of actual / plan). */
+  due: number;
+  /** Sheets submitted in ConZol (any issue: IFA counts too, owner Dec 2026). */
+  submitted: number;
+  /** Days since the oldest due sheet that is not submitted yet (0 = none behind). */
   lateDays: number;
 }
 
@@ -137,4 +171,44 @@ export interface PunchItem {
   raisedDate: string;
   /** Passed = re-inspected and accepted. */
   passed: boolean;
+}
+
+/**
+ * Execution · Control: ITP / RFI status register kept by the contractors' status file ("Status Update Doc").
+ * One row = one ITP or RFI. It has NO dates, so overdue / pending cannot be computed from it (ConZol has them).
+ */
+export type InspectionKind = "ITP" | "RFI";
+/** Result of the inspection itself (not of the document workflow). */
+export type InspectionResult = "REJECT" | "ONGOING" | "NOTYET" | "DONE";
+export interface InspectionRecord {
+  /** Document number, e.g. CMxxxxx-ABC-EXC16-RFI-0001 (never real in the committed seed). */
+  id: string;
+  title: string;
+  projectCode: string;
+  kind: InspectionKind;
+  /** Company after merging spellings (see InspectionData.aliases). */
+  company: string;
+  /** Company exactly as written in the source. */
+  rawCompany: string;
+  discipline: "CE" | "ME" | "EE";
+  /** Register status of the request. ITPs stay OPEN in the source, so only RFI uses it. */
+  registerStatus: "OPEN" | "CLOSED";
+  result: InspectionResult;
+}
+export interface InspectionData {
+  /** "private" = loaded from data/private/inspection.json (real, git-ignored); "mock" = fictional seed. */
+  source: "mock" | "private";
+  /** Where the numbers come from, shown on screen. */
+  sourceLabel: string;
+  asOf: string;
+  projects: { code: string; name: string }[];
+  records: InspectionRecord[];
+  /** Company → discipline. */
+  discipline: Record<string, "CE" | "ME" | "EE">;
+  /** ITP planned count per company (project-independent in the source). */
+  itpPlan: Record<string, number>;
+  /** RFI planned count per project × company. Absent = no plan in the source (not 0%). */
+  rfiPlan: { projectCode: string; company: string; plan: number }[];
+  /** Same company written two ways in the source → merged name. An assumption: shown on screen. */
+  aliases: Record<string, string>;
 }

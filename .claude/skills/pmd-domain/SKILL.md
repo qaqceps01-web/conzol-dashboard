@@ -35,12 +35,12 @@ Buckets **overlap** (owner, Dec 2026); membership is `inBucket(d, bucket)`, not 
 | Bucket | Rule (as of `AS_OF`) |
 |---|---|
 | Plan | not submitted, plan date in the future (or no plan date) |
-| Remaining | not submitted, plan date already passed |
+| Remaining | has a plan date that has passed, not submitted yet (= not submitted on plan) |
 | Approved | returned A or B |
-| **Pending** | submitted, **no return code yet** = waiting for the reply. Once a reply exists it is not pending |
+| **Pending** | 1st submit (all) − already answered (A, B, ack, RC) = submitted, **no reply yet** |
 | **Overdue** | pending whose due date has passed (subset of Pending) |
-| In process | **Total − Approved** |
-| RC | returned C or D (Return to Correction): replied, so **not** pending; counted only in In process |
+| In process | **1st submit (all) − Approved** = submitted, not approved (owner, 21 Dec 2026; not-submitted documents are not in process) |
+| RC | returned C or D (Return to Correction): replied, so **not** pending; counted in In process |
 
 `1st submit (plan|unplan)` = submitted documents with or without a plan date. These rules are **assumptions**:
 confirm them against ConZol's own definitions before go-live, and update this table if they differ.

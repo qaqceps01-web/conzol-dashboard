@@ -12,7 +12,12 @@ description: Data sources and ingestion for the EPS Project Control platform. Co
 | ConZol PDFs → **OCR** | mock `ISSUES` | `Issue` | Quality & Change, Cost, Delivery (time lost) |
 | Rework database (separate) | mock `REWORK` | `Rework` (join on `ncrRef`) | Cost, PM Site tab |
 | Daily Report platform (STS) | mock `DAILY` | `DailyReport` (project × day) | PM Site tab, later the actual % |
+| Contractors' status file ("Status Update Doc", ITP/RFI rows + plan, no dates) | `data/private/inspection.json` via `scripts/import-status-update.py`, else mock | `InspectionData` (`types.ts`) | Execution page (Control) |
 | Planning module (**future**) | synthetic `Project.curve.plan` | weekly baseline % per project | S-curve, SPI, days behind plan (no forecast) |
+
+Status file plans: the **RFI plan** is per project × company (only some projects have one, so the rest show "–", never 0%).
+The **ITP plan** is per company only, and one company works on several projects, so it has no per-project value: the
+By Project table shows "–" per row and the company total only in the Total row when every project is shown.
 
 ConZol register columns (reference: ConZol-Dashboard): `DOCID, DOCTYPE, TITLE, DISCIPLINE_NAME, TRANSMITAL_DATE,
 ISSUEFOR, PLANDATE, DUEDATE, RET, RESPONSEDATE, TRANSMITTAL, REVID, DOCSTATUS`. Dates arrive as both `YYYY/MM/DD`

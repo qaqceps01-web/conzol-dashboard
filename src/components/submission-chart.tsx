@@ -18,6 +18,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { BarPlot } from "@mui/x-charts/BarChart";
 import { ChartContainer } from "@mui/x-charts/ChartContainer";
@@ -35,13 +36,19 @@ import { ProjectFilter } from "@/components/project-filter";
 import { CompareButton, ProgressCompare } from "@/components/progress-compare";
 import { PillTabs, VCard } from "@/components/vp-ui";
 import {
-  FLOW_DATE, FLOW_KEYS, PLAN_SCOPE_LABEL, TREND_RANGES, flowAxis, inPlanScope, planScopeCounts, submissionFlow, submissionHeadline,
+  FLOW_DATE, FLOW_HELP, FLOW_KEYS, PLAN_SCOPE_LABEL, TREND_RANGES, flowAxis, inPlanScope, planScopeCounts, submissionFlow, submissionHeadline,
   type DocBucket, type FlowKey, type PlanScope, type TrendRange,
 } from "@/data/metrics";
 import type { ConzolDoc, Project } from "@/data/types";
 
-const NAME: Record<FlowKey, string> = { plan: "Submit (plan)", submitted: "Submit (actual)", approved: "Approved (A/B)" };
+const NAME: Record<FlowKey, string> = { plan: "Submit (plan)", submitted: "Submit (actual)", approved: "Approved" };
 const fmt = (v: number | null) => (v == null ? "—" : v.toLocaleString());
+/** Row name with its Thai definition on hover (dotted underline = hover for help). */
+const Help = ({ title, children }: { title: string; children: string }) => (
+  <Tooltip title={title} placement="right">
+    <Box component="span" sx={{ cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3 }}>{children}</Box>
+  </Tooltip>
+);
 
 export function SubmissionChart({ codes, planScope, label, picked, projects, onPick }: {
   codes: string[]; planScope: PlanScope;
@@ -105,7 +112,7 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
     <VCard
       title={label ? `Document Submission Plan & Progress · ${label}` : "Document Submission Plan & Progress"}
       hint={compare
-        ? <>S-curve สะสมเป็น % · <b>น้ำเงิน = เอกสาร</b> · <b>ส้ม = งาน</b> · เส้นประ = แผน · เส้นทึบ = จริง · แท่ง = เอกสารรายเดือน<br />เอกสารนับเฉพาะที่มีแผน · งานถ่วงน้ำหนักตามงบโครงการ · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</>
+        ? <>S-curve สะสมเป็น % · <b>น้ำเงิน = RFI</b> · <b>ส้ม = งาน</b> · <b>เขียวอมฟ้า = Budget ที่ใช้ไป</b> · เส้นประ = แผน · เส้นทึบ = จริง · ม่วง = Manpower (ดูค่าที่ชี้หรือในตาราง) · แท่ง = RFI รายเดือน (แกนขวา)<br />เทียบกับ RFI เพราะสะท้อนเงินและความคืบหน้างานได้ตรงที่สุด · RFI นับเฉพาะที่มีแผน · งานถ่วงน้ำหนักตามงบโครงการ · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</>
         : planScope === "unplanned"
         ? <>เอกสารที่ <b>ไม่มี plan date</b> ใน ConZol · แท่ง = จำนวนในช่วงนั้น · เส้น = สะสม · คลิกตัวเลขในตารางเพื่อดูรายการ</>
         : <>ส่งแล้ว <b>{(head.pct * 100).toFixed(0)}%</b> ของเอกสารที่ถึงกำหนดส่งแล้ว ({head.submitted.toLocaleString()}/{head.due.toLocaleString()}) · แท่ง = จำนวนในช่วงนั้น · เส้น = สะสม · คลิกตัวเลขในตารางเพื่อดูรายการ{planScope === "all" ? <><br />Submit (actual) แบบ All รวมเอกสาร No plan date ด้วย · เทียบกับแผนตรง ๆ ให้เลือก With plan</> : null}</>}
@@ -179,8 +186,8 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
             {keys.map((k) => (
               <Fragment key={k}>
                 <TableRow>
-                  <TableCell rowSpan={2} sx={{ ...stickySx, left: 0, fontWeight: 700, width: 78, minWidth: 78 }}>{NAME[k]}</TableCell>
-                  <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary" }}>{unit}</TableCell>
+                  <TableCell rowSpan={2} sx={{ ...stickySx, left: 0, fontWeight: 700, width: 78, minWidth: 78 }}><Help title={FLOW_HELP[k]}>{NAME[k]}</Help></TableCell>
+                  <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary" }}><Help title={FLOW_HELP.weekly}>{unit}</Help></TableCell>
                   {data.map((b) => (
                     <TableCell key={b.label} align="right" sx={cellSx}>
                       {b.per[k] ? (
@@ -192,7 +199,7 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
                   ))}
                 </TableRow>
                 <TableRow sx={{ "& td": { bgcolor: "grey.50" } }}>
-                  <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary", bgcolor: "grey.50" }}>Cumulative</TableCell>
+                  <TableCell sx={{ ...stickySx, left: 78, color: "text.secondary", bgcolor: "grey.50" }}><Help title={FLOW_HELP.cumulative}>Cumulative</Help></TableCell>
                   {data.map((b) => <TableCell key={b.label} align="right" sx={cellSx}>{fmt(b.cum[k])}</TableCell>)}
                 </TableRow>
               </Fragment>

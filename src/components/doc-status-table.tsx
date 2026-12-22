@@ -5,12 +5,25 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
-import { useState } from "react";
-import { DOC_BUCKET_LABEL, type DocBucket, type DocSummary } from "@/data/metrics";
+import { useState, type ReactNode } from "react";
+import { DOC_BUCKET_LABEL, DOC_COLUMN_HELP, type DocBucket, type DocSummary } from "@/data/metrics";
 import type { ConzolDoc, Discipline } from "@/data/types";
 import { DocListDialog } from "./detail";
+
+const COLS: { key: keyof typeof DOC_COLUMN_HELP; head: ReactNode; name: string }[] = [
+  { key: "total", head: "Total", name: "Total" },
+  { key: "plan", head: "Plan", name: "Plan" },
+  { key: "submitPlan", head: <>1st submit<br />(plan)</>, name: "1st submit (plan)" },
+  { key: "submitUnplan", head: <>1st submit<br />(unplan)</>, name: "1st submit (unplan)" },
+  { key: "remaining", head: "Remaining", name: "Remaining" },
+  { key: "approved", head: "Approved", name: "Approved" },
+  { key: "inProcess", head: "In process", name: "In process" },
+  { key: "pending", head: "Pending", name: "Pending" },
+  { key: "overdue", head: "Overdue", name: "Overdue" },
+];
 
 export interface DocRow {
   key: string;
@@ -62,15 +75,17 @@ export function DocStatusTable({ rows, total, filter, filterNote }: {
         <TableHead>
           <TableRow>
             <TableCell>Project / Discipline</TableCell>
-            <TableCell align="right">Total</TableCell>
-            <TableCell align="right">Plan</TableCell>
-            <TableCell align="right">1st submit<br />(plan)</TableCell>
-            <TableCell align="right">1st submit<br />(unplan)</TableCell>
-            <TableCell align="right">Remaining</TableCell>
-            <TableCell align="right">Approved</TableCell>
-            <TableCell align="right">In process</TableCell>
-            <TableCell align="right" sx={{ bgcolor: `${theme.palette.warning.light} !important`, color: `${theme.palette.warning.dark} !important` }}>Pending</TableCell>
-            <TableCell align="right" sx={{ bgcolor: `${theme.palette.error.light} !important`, color: `${theme.palette.error.dark} !important` }}>Overdue</TableCell>
+            {COLS.map((c) => (
+              <TableCell
+                key={c.key} align="right"
+                sx={c.key === "pending" ? { bgcolor: `${theme.palette.warning.light} !important`, color: `${theme.palette.warning.dark} !important` }
+                  : c.key === "overdue" ? { bgcolor: `${theme.palette.error.light} !important`, color: `${theme.palette.error.dark} !important` } : undefined}
+              >
+                <Tooltip title={DOC_COLUMN_HELP[c.key]}>
+                  <Box component="span" sx={{ cursor: "help", textDecoration: "underline dotted", textUnderlineOffset: 3 }}>{c.head}</Box>
+                </Tooltip>
+              </TableCell>
+            ))}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -91,6 +106,15 @@ export function DocStatusTable({ rows, total, filter, filterNote }: {
           ) : null}
         </TableBody>
       </Table>
+      {/* Column meanings stay visible (owner asked for an explanation of every column), not only on hover. */}
+      <Box component="dl" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" }, columnGap: 3, rowGap: 0.5, m: 0, mt: 1.5, px: 1, fontSize: 12, color: "text.secondary" }}>
+        {COLS.map((c) => (
+          <Box key={c.key} sx={{ display: "flex", gap: 0.75 }}>
+            <Box component="dt" sx={{ fontWeight: 700, color: "text.primary", whiteSpace: "nowrap" }}>{c.name}</Box>
+            <Box component="dd" sx={{ m: 0 }}>= {DOC_COLUMN_HELP[c.key]}</Box>
+          </Box>
+        ))}
+      </Box>
       <DocListDialog open={!!drill} onClose={() => setDrill(null)} projectCode={drill?.projectCode} bucket={drill?.bucket} discipline={drill?.discipline} filter={filter}
         label={filterNote ? `${drill?.bucket ? DOC_BUCKET_LABEL[drill.bucket] : "All"} · ${filterNote}` : undefined} />
     </Box>
