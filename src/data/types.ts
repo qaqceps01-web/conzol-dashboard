@@ -31,7 +31,8 @@ export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
 
 /**
  * One row of the real project list (data/private/projects.json, git-ignored; from the ConZol project register).
- * Only names, plant and category are real. Budget, schedule and every metric stay MOCK until their sources connect.
+ * Names, plant and category are real, and so are progress, plan % and due month when `report` is there.
+ * Budget (unless `budgetMB` is given), documents, cost and every other metric stay MOCK until their sources connect.
  */
 export interface RealProject {
   /** Number in the ConZol register ("13", "291"). */
@@ -44,6 +45,18 @@ export interface RealProject {
   category: ProjectCategory;
   /** Project code used in the contractors' status file (inspection.json), when it differs. */
   inspectionCode?: string;
+  /** Real budget in MB. Absent = the mock budget is used (heatmap tile size is then not real). */
+  budgetMB?: number;
+  /** One row of the EPS Project Summary report. */
+  report?: {
+    asOf: string;
+    /** Actual progress %. */
+    progress: number;
+    /** Actual − plan in % points (negative = behind), so plan % = progress − delay. */
+    delay: number;
+    /** Planned finish month, YYYY-MM. */
+    due: string;
+  };
 }
 
 export interface Project {

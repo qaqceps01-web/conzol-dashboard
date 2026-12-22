@@ -1,4 +1,4 @@
-// Work progress vs document progress as S-curves on one % scale (Document Status page, both charts).
+// Work progress vs document progress as S-curves on one % scale (Document Status page, submission chart).
 // Numbers come from metrics.progressCompare().
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import TimelineRoundedIcon from "@mui/icons-material/TimelineRounded";
@@ -24,10 +24,9 @@ import { LinePlot } from "@mui/x-charts/LineChart";
 import { useCallback, useMemo, useState } from "react";
 import { COMPARE_CHART } from "@/app/theme/theme";
 import { DocListDialog } from "@/components/detail";
-import { MOCK_NOTE, SCurveChart, fmtPeople } from "@/components/s-curve";
+import { MOCK_NOTE, fmtPeople } from "@/components/s-curve";
 import { SeriesFilter, type SeriesOption } from "@/components/series-filter";
-import { VCard } from "@/components/vp-ui";
-import { progressCompare, type CompareBucket, type ProjectHealth } from "@/data/metrics";
+import { progressCompare, type CompareBucket } from "@/data/metrics";
 import type { ConzolDoc } from "@/data/types";
 
 const pct = (v: number | null) => (v == null ? "—" : `${v.toFixed(0)}%`);
@@ -38,7 +37,7 @@ const signed = (v: number | null) => (v == null ? "—" : v > 0 ? `+${v}` : v < 
 const gapColor = (v: number | null) => (v == null || v === 0 ? "text.secondary" : v > 0 ? "success.dark" : "error.dark");
 const behind = (v: number) => (v === 0 ? "On plan" : v > 0 ? `${v}% ahead of plan` : `${-v}% behind plan`);
 
-/** The same switch on both charts: filled = off (press to compare), outlined = comparing (press to close). */
+/** Compare switch: filled = off (press to compare), outlined = comparing (press to close). */
 export function CompareButton({ on, disabled, onClick }: { on: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <Button variant={on ? "outlined" : "contained"} aria-pressed={on} disabled={disabled} onClick={onClick} startIcon={on ? <CloseRoundedIcon /> : <TimelineRoundedIcon />} sx={{ fontWeight: 700, px: 2 }}>
@@ -47,28 +46,11 @@ export function CompareButton({ on, disabled, onClick }: { on: boolean; disabled
   );
 }
 
-const COMPARE_HINT = <><b>น้ำเงิน = RFI</b> · <b>ส้ม = งาน</b> · <b>เขียวอมฟ้า = Budget ที่ใช้ไป</b> · <b>ม่วง = Manpower</b> (ดูค่าที่ชี้หรือในตาราง) · เส้นประ = แผน · เส้นทึบ = จริง · แท่ง = RFI รายเดือน (แกนขวา)</>;
-
-/** Work S-curve of one project, with its own switch to add the document curves. */
-export function SCurveCard({ h }: { h: ProjectHealth }) {
-  const [on, setOn] = useState(false);
-  return (
-    <VCard
-      title={`Progress (S-curve) · ${h.project.code}`}
-      hint={on ? <>{COMPARE_HINT}<br />RFI นับเฉพาะที่มีแผน · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning · * {MOCK_NOTE}</> : <>ความคืบหน้างาน (ส้ม) เทียบแผน + Budget ที่ใช้ไป + Manpower · แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning · * {MOCK_NOTE}</>}
-      action={<CompareButton on={on} onClick={() => setOn((v) => !v)} />}
-    >
-      {on ? <ProgressCompare codes={[h.project.code]} curvesOnly /> : <SCurveChart h={h} />}
-    </VCard>
-  );
-}
-
-/** `curvesOnly` = the four S-curves without the monthly bars and the table. */
-export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curvesOnly?: boolean }) {
+export function ProgressCompare({ codes }: { codes: string[] }) {
   const data = useMemo(() => progressCompare(codes), [codes.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dialog, setDialog] = useState<{ filter: (d: ConzolDoc) => boolean; title: string } | null>(null);
   const [shown, setShown] = useState<string[]>([
-    ...(curvesOnly ? [] : ["per-plan", "per-submitted"]),
+    "per-plan", "per-submitted",
     "docs-plan", "docs-actual", "work-plan", "work-actual", "spend", "manpower",
   ]);
   // Long timelines: open the table with the current month in view.
@@ -96,10 +78,10 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
     { id: "manpower", label: "Manpower · คน/วัน *", color: COMPARE_CHART.manpower, dashed: false, now: now.manpower, data: data.map((b) => b.manpower), people: true },
   ];
   const filterItems: SeriesOption[] = [
-    ...(curvesOnly ? [] : bars.map((b) => ({ id: b.id, label: b.label, color: b.color, kind: "bar" as const }))),
+    ...bars.map((b) => ({ id: b.id, label: b.label, color: b.color, kind: "bar" as const })),
     ...lines.map((l) => ({ id: l.id, label: l.label, color: l.color, kind: "line" as const })),
   ];
-  const visibleBars = curvesOnly ? [] : bars.filter((b) => shown.includes(b.id));
+  const visibleBars = bars.filter((b) => shown.includes(b.id));
   const visibleLines = lines.filter((l) => shown.includes(l.id));
 
   const openDocs = (b: CompareBucket, actual: boolean) =>
@@ -147,7 +129,7 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
       <Box sx={{ overflowX: "auto" }}><Box sx={{ minWidth: 490 }}>
         <ChartContainer
           key={visibleBars.length ? "bars" : "lines"}
-          height={curvesOnly ? 320 : 400}
+          height={400}
           skipAnimation
           margin={{ left: 3, right: 3, top: 11, bottom: 3 }}
           xAxis={[{ id: "period", scaleType: "band", data: data.map((b) => b.label), categoryGapRatio: 0.35, barGapRatio: 0.08 }]}
@@ -197,7 +179,6 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
       </Stack>
 
       <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>* {MOCK_NOTE}</Typography>
-      {curvesOnly ? null : (
       <Box data-scroll sx={{ overflowX: "auto", border: 1, borderColor: "divider", position: "relative" }}>
         <Table size="small" aria-label="Work, RFI, budget and manpower per month">
           <TableHead>
@@ -217,7 +198,6 @@ export function ProgressCompare({ codes, curvesOnly }: { codes: string[]; curves
           </TableBody>
         </Table>
       </Box>
-      )}
       <DocListDialog open={!!dialog} onClose={() => setDialog(null)} filter={dialog?.filter} label={dialog?.title} projectCode={codes.length === 1 ? codes[0] : undefined} />
     </>
   );

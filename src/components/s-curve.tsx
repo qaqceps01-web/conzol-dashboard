@@ -13,6 +13,7 @@ import { LinePlot } from "@mui/x-charts/LineChart";
 import { useMemo } from "react";
 import { COMPARE_CHART } from "@/app/theme/theme";
 import { fmtDate, fmtMonth, progressCompare, sCurve, type ProjectHealth } from "@/data/metrics";
+import { PLAN_NOTE } from "@/data/seed";
 
 export const MOCK_NOTE = "Budget และ Manpower เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งการเงิน และประวัติ Daily Report";
 export const fmtPeople = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v)} คน`);
@@ -68,7 +69,7 @@ export function SCurveChart({ h, height = 182 }: { h: ProjectHealth; height?: nu
         ))}
       </Stack>
       <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
-        Planned handover {fmtDate(h.project.finish)} · {h.behindDays ? `${h.behindDays} days late` : "On plan"} · * แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning · {MOCK_NOTE}
+        Planned handover {fmtDate(h.project.finish)} · {h.behindDays ? `${h.behindDays} days late` : "On plan"} · * {PLAN_NOTE} · {MOCK_NOTE}
       </Typography>
     </Box>
   );

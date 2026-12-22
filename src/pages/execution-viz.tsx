@@ -60,9 +60,9 @@ const GROUP_ITEMS: { value: DocGroup; label: string }[] = [
 type RiskZone = "critical" | "highCost" | "schedule" | "low";
 const RISK_META: Record<RiskZone, { label: string; rank: number; bg: string; fg: string; dot: string }> = {
   critical: { label: "Critical", rank: 0, bg: "#FEE2E2", fg: "#B91C1C", dot: "#DC2626" },
-  highCost: { label: "High Cost", rank: 1, bg: "#DBEAFE", fg: "#1D4ED8", dot: "#2563EB" },
-  schedule: { label: "Schedule", rank: 2, bg: "#FEF3C7", fg: "#B45309", dot: "#D97706" },
-  low: { label: "Low", rank: 3, bg: "#DCFCE7", fg: "#15803D", dot: "#16A34A" },
+  highCost: { label: "Monitoring", rank: 1, bg: "#FEF9C3", fg: "#A16207", dot: "#CA8A04" },
+  schedule: { label: "Monitoring", rank: 2, bg: "#FEF9C3", fg: "#A16207", dot: "#CA8A04" },
+  low: { label: "Low Risk", rank: 3, bg: "#DCFCE7", fg: "#15803D", dot: "#16A34A" },
 };
 
 const headSx = { fontSize: 10.5, fontWeight: 600, color: "#fff", bgcolor: "navy.main", whiteSpace: "nowrap", py: 0.65, px: 0.75, borderColor: "rgba(255,255,255,0.18)" } as const;
@@ -158,18 +158,18 @@ function RiskMatrix({ points, maxX, maxY, onSelect }: { points: RiskPoint[]; max
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", maxHeight: 264, display: "block" }} role="img" aria-label="Cost and Time Risk Matrix">
-        <rect x={pad.l} y={pad.t} width={pw / 2} height={ph / 2} fill="#EFF6FF" />
+        <rect x={pad.l} y={pad.t} width={pw / 2} height={ph / 2} fill="#FEF9C3" />
         <rect x={midX} y={pad.t} width={pw / 2} height={ph / 2} fill="#FEF2F2" />
         <rect x={pad.l} y={midY} width={pw / 2} height={ph / 2} fill="#F0FDF4" />
-        <rect x={midX} y={midY} width={pw / 2} height={ph / 2} fill="#FFFBEB" />
+        <rect x={midX} y={midY} width={pw / 2} height={ph / 2} fill="#FEF9C3" />
 
         <line x1={midX} y1={pad.t} x2={midX} y2={pad.t + ph} stroke="#CBD5E1" strokeDasharray="4 4" />
         <line x1={pad.l} y1={midY} x2={pad.l + pw} y2={midY} stroke="#CBD5E1" strokeDasharray="4 4" />
 
-        <text x={pad.l + 6} y={pad.t + 13} fontSize="9.5" fontWeight="700" fill="#1D4ED8">High Cost (Low Delay)</text>
+        <text x={pad.l + 6} y={pad.t + 13} fontSize="9.5" fontWeight="700" fill="#A16207">Monitoring</text>
         <text x={pad.l + pw - 6} y={pad.t + 13} fontSize="9.5" fontWeight="700" fill="#B91C1C" textAnchor="end">Critical (Cost & Delay)</text>
-        <text x={pad.l + 6} y={pad.t + ph - 6} fontSize="9.5" fontWeight="700" fill="#15803D">Low Impact</text>
-        <text x={pad.l + pw - 6} y={pad.t + ph - 6} fontSize="9.5" fontWeight="700" fill="#B45309" textAnchor="end">Schedule Risk (High Delay)</text>
+        <text x={pad.l + 6} y={pad.t + ph - 6} fontSize="9.5" fontWeight="700" fill="#15803D">Low Risk</text>
+        <text x={pad.l + pw - 6} y={pad.t + ph - 6} fontSize="9.5" fontWeight="700" fill="#A16207" textAnchor="end">Monitoring</text>
 
         <line x1={pad.l} y1={pad.t} x2={pad.l} y2={pad.t + ph} stroke="#94A3B8" />
         <line x1={pad.l} y1={pad.t + ph} x2={pad.l + pw} y2={pad.t + ph} stroke="#94A3B8" />

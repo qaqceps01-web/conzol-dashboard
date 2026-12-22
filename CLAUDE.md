@@ -54,6 +54,9 @@ Use **npm**, not bun. Bun's hard-linked installs leave empty package folders on 
 src/data/types.ts      domain model (Project, ConzolDoc, Issue, Rework, DailyReport)
 src/data/seed.ts       deterministic MOCK data (AS_OF = 2026-11-30); swap for real loaders later
                        Real project list (name, plant, category) overlays it from data/private/projects.json (git-ignored);
+                       Optional per project: `report` (Project Summary: progress, actual − plan points, due month) drives
+                       the real progress / plan % / handover; curve shape, start and days late stay estimates. `budgetMB` = real
+                       budget; without it the budget (heatmap tile size) is MOCK and labelled so.
                        plants SLP·STL·SKK·SKW·STS·EXT and categories Cement·Power Plant·Solar·Other are in types.ts.
 src/data/metrics.ts    ALL KPI formulas and thresholds: pages and Greenie read only from here
 src/components/        ui.tsx (PageHeader, KpiCard, Panel, RagChip, TypeChip…), detail.tsx (drill-downs), grids

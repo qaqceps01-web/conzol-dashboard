@@ -215,6 +215,7 @@ export function daysBehindPlan(p: Project): number {
     const done = p.curve.find((c) => (c.actual ?? 0) >= 99.95) ?? last;
     return Math.max(0, daysBetween(p.finish, monthEnd(done.month)));
   }
+  if (actual >= last.plan) return 0; // on or ahead of plan today, even when the planned finish has passed
   const today = Math.max(1, daysBetween(p.start, monthEnd(last.month)));
   const pts = [{ t: 0, plan: 0 }, ...p.curve.map((c) => ({ t: daysBetween(p.start, monthEnd(c.month)), plan: c.plan }))];
   let reached = daysBetween(p.start, p.finish);

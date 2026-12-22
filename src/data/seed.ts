@@ -32,6 +32,17 @@ export const REAL_PROJECTS = loadRealProjects();
 
 export const AS_OF = "2026-11-30";
 
+// On-screen source notes: what is real depends on what data/private/projects.json carries.
+const REPORT_DATE = REAL_PROJECTS?.find((r) => r.report)?.report?.asOf;
+export const PLAN_NOTE = REPORT_DATE
+  ? `% งานจริง % แผน และเดือนส่งมอบ จาก Project Summary (${REPORT_DATE}) · รูปเส้นและวันเริ่มเป็นข้อมูลตัวอย่าง จำนวนวันที่ช้าจึงเป็นค่าประมาณ จนกว่าจะมีโมดูล Planning`
+  : "แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning";
+export const BUDGET_NOTE = REAL_PROJECTS?.length && REAL_PROJECTS.every((r) => r.budgetMB)
+  ? "" : "งบเป็นข้อมูลตัวอย่าง ขนาดช่องจึงยังไม่ใช่ขนาดโครงการจริง";
+export const HEADER_NOTE = REPORT_DATE
+  ? `รายชื่อ ความคืบหน้า และกำหนดส่งมอบเป็นข้อมูลจริง (${REPORT_DATE}) · ตัวเลขอื่นเป็นข้อมูลตัวอย่าง (mock)`
+  : REAL_PROJECTS?.length ? "รายชื่อโครงการจริง · ตัวเลขเป็นข้อมูลตัวอย่าง (mock)" : "ข้อมูลตัวอย่าง (mock data)";
+
 // ---------- deterministic helpers ----------
 let state = 20261130;
 function rnd(): number {
@@ -83,15 +94,45 @@ const addMonths = (s: string, n: number) => {
   return iso(new Date(d.getFullYear(), d.getMonth() + n, d.getDate()));
 };
 
-// With the real list, its names / plant / category replace the fictional ones row by row; budget, schedule, PM and
-// contractor stay MOCK (no source yet). More real projects than mock rows reuse the mock rows in turn.
+// With the real list, its names / plant / category replace the fictional ones row by row; PM and contractor stay MOCK, and
+// so do budget and schedule unless the list carries them. Real projects beyond the mock rows reuse a row of their category.
 const ROWS: Def[] = REAL_PROJECTS?.length
   ? REAL_PROJECTS.map((r, i) => {
-      const d = DEFS[i % DEFS.length]!;
-      return [r.code, r.name, r.plant, r.category, d[4], d[5], d[6], d[7], d[8], d[9]];
+      const d = DEFS[i] ?? DEFS.find((x) => x[3] === r.category) ?? DEFS[i % DEFS.length]!;
+      return [r.code, r.name, r.plant, r.category, r.budgetMB ?? d[4], d[5], d[6], d[7], d[8], d[9]];
     })
   : DEFS;
 const RISK: Record<string, number> = Object.fromEntries(ROWS.map((d) => [d[0], d[7]]));
+
+/**
+ * S-curve of a project in the Project Summary report. Real: actual %, plan % (= progress − delay) and the finish month.
+ * The report has one snapshot, so the start date and the shape of both curves are MOCK, bent to pass through the real
+ * values at AS_OF (the snapshot is a few weeks later than AS_OF; it is shown as the latest known progress).
+ */
+function reportSchedule(rep: NonNullable<RealProject["report"]>, mockMonths: number) {
+  const [y, m] = rep.due.split("-").map(Number);
+  const finish = iso(new Date(y!, m!, 0));
+  const planNow = round(Math.min(100, Math.max(0, rep.progress - rep.delay)), 1);
+  // Long enough that at least 60% of the time has passed: the reported plans are all past mid-way.
+  const total = Math.max(Math.round(mockMonths * 30.4), Math.ceil(Math.max(0, daysBetween(AS_OF, finish)) / 0.4));
+  const start = addDays(finish, -total);
+  const elapsed = daysBetween(start, AS_OF);
+  const base = logistic(Math.min(1, elapsed / total));
+  const bend = base < 1 && planNow < 100 ? Math.log(planNow / 100) / Math.log(base) : 1;
+  const curve: Project["curve"] = [];
+  for (let i = 0; ; i++) {
+    const d = toDate(start);
+    const end = iso(new Date(d.getFullYear(), d.getMonth() + i + 1, 0));
+    const days = daysBetween(start, end);
+    // A plan still under 100% after its due month (as reported) stays at the reported value until AS_OF.
+    const raw = 100 * logistic(Math.min(1, days / total)) ** bend;
+    const plan = end === AS_OF ? planNow : round(end < AS_OF ? Math.min(planNow, raw) : Math.max(planNow, raw), 1);
+    const actual = end > AS_OF ? null : round(rep.progress * Math.min(1, days / elapsed) ** 1.5, 1);
+    curve.push({ month: end.slice(0, 7), plan, actual });
+    if (end >= finish && end >= AS_OF) break;
+  }
+  return { start, finish, curve };
+}
 
 export const PROJECTS: Project[] = ROWS.map(([code, name, plant, category, budgetMB, start, months, risk, pm, contractor], i) => {
   const finish = addMonths(start, months);
@@ -116,7 +157,8 @@ export const PROJECTS: Project[] = ROWS.map(([code, name, plant, category, budge
     }
     if (m >= finish && m >= slipFinish) break;
   }
-  return { code, name, plant, category, no: REAL_PROJECTS?.[i]?.no, pm, contractor, budgetMB, start, finish, curve, mdlSubmitted: risk < 1.3 };
+  const rep = REAL_PROJECTS?.[i]?.report;
+  return { code, name, plant, category, no: REAL_PROJECTS?.[i]?.no, pm, contractor, budgetMB, start, finish, curve, ...(rep && reportSchedule(rep, months)), mdlSubmitted: risk < 1.3 };
 }).filter((p) => p.start <= AS_OF);
 
 // ---------- quality & change documents (OCR-extracted from ConZol PDFs) ----------

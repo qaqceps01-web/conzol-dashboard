@@ -27,7 +27,6 @@ import { DocListDialog } from "@/components/detail";
 import { IssueListDialog } from "@/components/issue-grid";
 import { DocStatusTable, type DocRow } from "@/components/doc-status-table";
 import { SCurveChart } from "@/components/s-curve";
-import { SCurveCard } from "@/components/progress-compare";
 import { SubmissionChart } from "@/components/submission-chart";
 import { PortfolioHeatmap } from "@/components/heatmap";
 import Dialog from "@mui/material/Dialog";
@@ -43,7 +42,7 @@ import {
   type DocBucket, type IssueState, type Level, type ProjectHealth, type Rag,
 } from "@/data/metrics";
 import { CountButton, PctText } from "@/components/matrix";
-import { AS_OF, PUNCH } from "@/data/seed";
+import { AS_OF, BUDGET_NOTE, PLAN_NOTE, PUNCH } from "@/data/seed";
 import { CHANGE_TYPES, DISCIPLINES, DISCIPLINE_NAME, type ConzolDoc, type Discipline, type Issue, type IssueType, type PunchCat } from "@/data/types";
 
 type LevelFilter = Level | "all";
@@ -293,8 +292,8 @@ const GROUP_STARTS = HEAD_GROUPS.reduce<number[]>((a, _g, i) => [...a, i ? a[i -
 const GROUP_BODY_CELLS = GROUP_STARTS.map((i) => `& tbody td:nth-of-type(${i + 3})`).join(", ");
 const GROUP_START_CELLS = GROUP_STARTS.flatMap((i) => [`& thead tr:nth-of-type(2) th:nth-of-type(${i + 1})`, `& tbody td:nth-of-type(${i + 3})`]).join(", ");
 const HEAD_COLS: { label: string; tip: string; align?: "right" }[] = [
-  { label: "Progress", tip: "ความคืบหน้างานจริง (Daily Report) เทียบแผน ณ วันนี้ · ขีดน้ำเงิน = แผน · ตัวเลขขวา = ส่วนต่าง (จุด) · แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning" },
-  { label: "Handover", tip: "Planned handover date (วันจบโครงการ) · ข้อมูลตัวอย่าง", align: "right" },
+  { label: "Progress", tip: `ความคืบหน้างานจริงเทียบแผน · ขีดน้ำเงิน = แผน · ตัวเลขขวา = ส่วนต่าง (จุด) · ${PLAN_NOTE}` },
+  { label: "Handover", tip: `Planned handover date (วันจบโครงการ) · ${PLAN_NOTE}`, align: "right" },
   { label: "Delay", tip: `Delay = จำนวนวันที่ล่าช้า ณ วันนี้ (ผลงานวันนี้เท่ากับที่แผนควรทำได้เมื่อกี่วันก่อน · ไม่ใช่การคาดการณ์) · เกิน ${DELAY_LIMIT} วัน = เกินเกณฑ์`, align: "right" },
   { label: "Drw actual/plan", tip: "แบบที่ส่งแล้ว / แบบที่ถึงกำหนดส่งตาม MDL ณ วันนี้ (ฉบับ) แยก CE / ME / EE · เขียว ≥90% · เหลือง ≥75% · แดง <75% · คลิกเพื่อดูแบบที่ล่าช้า" },
   { label: "ITP approved", tip: "ITP อนุมัติ ÷ ITP ทั้งหมด แยกสาขา · เขียว ≥90% · เหลือง ≥60% · แดง <60%" },
@@ -590,7 +589,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
         sx={{ borderTop: 1, borderColor: "divider", "& .MuiTablePagination-toolbar": { minHeight: 36 }, "& p, & .MuiSelect-select": { fontSize: 11.5 } }}
       />
       <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: 10, px: 2.5, py: 1.25, borderTop: 1, borderColor: "divider" }}>
-        OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: แผนและวันส่งมอบเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning
+        OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: {PLAN_NOTE}
         <br />Punchlist (ผ่านแล้ว / ทั้งหมด แยก A · B · C) เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งข้อมูล · เกณฑ์สี ITP / แบบ / Punch เป็นค่าตั้งต้น รอยืนยันกับ VP
       </Typography>
       <PunchDialog q={punch} onClose={() => setPunch(null)} />
@@ -678,7 +677,7 @@ function ProjectDetail({ h, onClose }: { h: ProjectHealth | null; onClose: () =>
         ) : null}
         <Typography variant="subtitle2" sx={{ mb: 1 }}>Document status by discipline · คลิกตัวเลขเพื่อดูรายการเอกสาร</Typography>
         <DocStatusTable rows={rows} total={summarizeDocs(docsOf([code]))} />
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>* แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</Typography>
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>* {PLAN_NOTE}</Typography>
       </DialogContent>
     </Dialog>
   );
@@ -710,7 +709,7 @@ export function DocumentStatusPage() {
           <Typography variant="caption" color="text.secondary">แยกตามว่ามี plan date ใน ConZol หรือไม่</Typography>
         </Stack>
         <Button variant={showProgress ? "outlined" : "contained"} size="small" aria-expanded={showProgress} startIcon={showProgress ? <CloseRoundedIcon /> : <TimelineRoundedIcon />} onClick={() => setShowProgress((v) => !v)} sx={{ fontWeight: 700, px: 2 }}>
-          {showProgress ? "ซ่อน Progress vs plan" : "ดู Progress & S-Curve"}
+          {showProgress ? "ซ่อน Progress vs plan" : "ดู Progress vs plan"}
         </Button>
       </Stack>
       <Grid container spacing={2}>
@@ -720,15 +719,12 @@ export function DocumentStatusPage() {
               codes={chartCodes} planScope={planScope} label={current?.project.code ?? (chosen.length ? `${chosen.length} โครงการ` : undefined)}
               picked={chosen} projects={health.map((h) => h.project)} onPick={setPicked}
             />
-            {current && showProgress ? (
-              <SCurveCard key={current.project.code} h={current} />
-            ) : null}
             <AllProjectDocs list={health} planScope={planScope} />
           </Stack>
         </Grid>
         {showProgress ? (
           <Grid size={{ xs: 12, xl: 2.5 }} sx={{ order: { xs: -1, xl: 0 } }}>
-            <ProgressVsPlan list={health} selected={current?.project.code} hint={<>ความคืบหน้างานเทียบแผน · <b>คลิกโครงการเพื่อดูเอกสารและ S-curve ของโครงการนั้น</b> · คลิกซ้ำเพื่อยกเลิก</>} />
+            <ProgressVsPlan list={health} selected={current?.project.code} hint={<>ความคืบหน้างานเทียบแผน · <b>คลิกโครงการเพื่อดูเอกสารของโครงการนั้น</b> · คลิกซ้ำเพื่อยกเลิก</>} />
           </Grid>
         ) : null}
       </Grid>
@@ -804,7 +800,7 @@ export function OverviewPage() {
             </Grid>
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
               <b>เกณฑ์สี</b> (ใช้ทั้ง Donut และ Heatmap · rule-based ไม่ใช่ AI): {LEVELS.map((l) => `${LEVEL_COLOUR_TH[l]} = ${LEVEL_RULE[l]}`).join(" · ")} · ช้า = จำนวนวันที่ล่าช้ากว่าแผน ณ วันนี้ · เสียเงิน = NCR · CAR · FCR · DCR · ECN · VO · Rework เทียบงบโครงการ · ชี้ที่ช่องเพื่อดูว่าเกินเกณฑ์ไหน
-              <br />* จำนวนวันที่ช้า = เทียบผลงานวันนี้กับแผนงาน ไม่ใช่การคาดการณ์ (แผนเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning) · ค่าเสียหายเป็นข้อมูลตัวอย่างจนกว่าจะดึงจาก PDF ได้
+              <br />* จำนวนวันที่ช้า = เทียบผลงานวันนี้กับแผนงาน ไม่ใช่การคาดการณ์ ({PLAN_NOTE}) · {BUDGET_NOTE ? <b>{BUDGET_NOTE} · </b> : null} ค่าเสียหายเป็นข้อมูลตัวอย่างจนกว่าจะดึงจาก PDF ได้
             </Typography>
           </VCard>
         </Grid>

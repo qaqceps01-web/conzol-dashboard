@@ -73,13 +73,12 @@ Plan filter (All · With plan · No plan = has a plan date in ConZol or not) →
 (`components/submission-chart.tsx`: bars per week/month on the right axis, cumulative lines on the left, table below with
 clickable period counts; the two axes are intentional, after the owner's ConZol chart) → all-project status table.
 No Plant → Category → Project drill panel (the owner removed it; use the top-bar scope).
-The **เทียบ S-Curve งาน กับ Progress RFI** button (`CompareButton`, on both the submission chart and the
-project S-curve card) swaps the chart for `ProgressCompare` (`components/progress-compare.tsx`,
+The **เทียบ S-Curve งาน กับ Progress RFI** button (`CompareButton`, on the submission chart) swaps the chart for `ProgressCompare` (`components/progress-compare.tsx`,
 `progressCompare()` in metrics): S-curves in % on one scale, blue = **RFI** (planned ones only; owner: RFI reflects money and
 progress best), orange = work (budget-weighted; work is orange on every S-curve), teal = budget used (% of budget, MOCK),
 dashed = plan, solid = actual, faded monthly RFI bars, a **manpower strip** under it (people/day, own axis, MOCK until the
 Daily Report history is loaded; `ManpowerStrip` in s-curve.tsx), and a table with each side's gap to plan plus budget and manpower rows.
-On the S-curve card only the four curves show.
+No single-project S-curve card on this page (owner removed it, Dec 2026); that chart is in the project detail dialog only.
 With no project chosen, the button first asks which project ("ดูรวมทุกโครงการ" is the last choice).
 The chart header also has its own project filter (`components/project-filter.tsx`, after the owner's reference:
 search, Select all, checkboxes with document counts, Clear / ตกลง; multi-select; it narrows this chart only).
