@@ -94,12 +94,12 @@ const addMonths = (s: string, n: number) => {
   return iso(new Date(d.getFullYear(), d.getMonth() + n, d.getDate()));
 };
 
-// With the real list, its names / plant / category replace the fictional ones row by row; PM and contractor stay MOCK, and
-// so do budget and schedule unless the list carries them. Real projects beyond the mock rows reuse a row of their category.
+// With the real list, its names / plant / category replace the fictional ones row by row; contractor stays MOCK, and
+// so do PM, budget and schedule unless the list carries them. Real projects beyond the mock rows reuse a row of their category.
 const ROWS: Def[] = REAL_PROJECTS?.length
   ? REAL_PROJECTS.map((r, i) => {
       const d = DEFS[i] ?? DEFS.find((x) => x[3] === r.category) ?? DEFS[i % DEFS.length]!;
-      return [r.code, r.name, r.plant, r.category, r.budgetMB ?? d[4], d[5], d[6], d[7], d[8], d[9]];
+      return [r.code, r.name, r.plant, r.category, r.budgetMB ?? d[4], d[5], d[6], d[7], r.pm ?? d[8], d[9]];
     })
   : DEFS;
 const RISK: Record<string, number> = Object.fromEntries(ROWS.map((d) => [d[0], d[7]]));
@@ -412,12 +412,29 @@ for (const p of PROJECTS) {
         projectCode: p.code,
         discipline: pick(DISC_W),
         category,
+        description: "", dueDate: "", // filled below
         raisedDate: addDays(AS_OF, -ri(5, 120)),
-        passed: rnd() < Math.min(0.95, scale * 0.9 + 0.2) * (1 - 0.35 * r) * (category === "A" ? 1.05 : 1),
+        closed: rnd() < Math.min(0.95, scale * 0.9 + 0.2) * (1 - 0.35 * r) * (category === "A" ? 1.05 : 1),
       });
     }
   }
 }
+
+// Description and required complete date of the punch items. Filled by position (no rnd() call).
+const PUNCH_TEXT: Record<Discipline, string[]> = {
+  CE: ["Repair concrete honeycomb at column base", "Complete grouting under base plate", "Install missing handrail section", "Seal expansion joint", "Touch up structural steel paint"],
+  ME: ["Tighten flange bolts to specified torque", "Correct pump and motor alignment", "Install missing pipe support", "Fix leak at valve gland", "Complete insulation cladding"],
+  EE: ["Label cables at both ends", "Seal cable gland entry", "Complete earthing connection", "Close cable tray cover", "Correct lighting circuit wiring"],
+  IC: ["Calibrate pressure transmitter", "Correct instrument tag number"],
+  GEN: ["Clear debris from work area", "Submit as-built mark-up"],
+};
+/** Days allowed to close, by category: A is needed before commissioning, C can wait until after handover. */
+const PUNCH_DAYS: Record<PunchItem["category"], number> = { A: 30, B: 60, C: 120 };
+PUNCH.forEach((x, i) => {
+  const texts = PUNCH_TEXT[x.discipline];
+  x.description = texts[i % texts.length]!;
+  x.dueDate = addDays(x.raisedDate, PUNCH_DAYS[x.category]);
+});
 
 // ConZol register fields of the quality & change documents. Filled by position (no rnd() call).
 const ISSUE_WBS = ["GNL", "FL1", "FL1.1", "FL2", "RF", "SB", "PIT", "TB"];

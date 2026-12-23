@@ -33,7 +33,9 @@ the **ConZol Dashboard** (QCD charts, chart reference) and the **ConZol** docume
     (planned, not submitted on plan) and Overdue (submitted, not approved by due date). "Not final on site" was removed.
     Submitted = submitted in ConZol (IFA counts). The trend's IFC line is off by default and can be switched on. The left panel (cumulative drawing trend with the work S-curve
     as lines in each chart) is **open by default**; there is no "Progress vs plan" panel on this page (owner, Dec 2026). The Trend panel covers all projects, or one
-    project after clicking its name; the Trend button hides it.
+    project after clicking its name; the Trend button hides it. Page nav = **All · Civil · Mechanical · Electrical**
+    (owner, Dec 2026), opens on All: CE + ME + EE together (one bar, Remaining, Overdue, one Trend chart; key drawings as
+    one CE / ME / EE cell each). A discipline tab shows only that discipline, with its key drawings by name.
 
 ## Stack and commands
 

@@ -6,7 +6,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Stack from "@mui/material/Stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COST_LIMIT, DELAY_LIMIT, LEVEL_COLOUR_TH, LEVEL_LABEL, LEVEL_RULE, fmtMB, isCostly, isLate, levelOf, type Level, type ProjectHealth } from "@/data/metrics";
+import { LEVEL_COLOUR_TH, LEVEL_LABEL, LEVEL_RULE, fmtMB, levelOf, type Level, type ProjectHealth } from "@/data/metrics";
 
 interface Rect { x: number; y: number; w: number; h: number }
 interface Item { key: string; a: number }
@@ -81,7 +81,8 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
         const lv = levelOf(h);
         const t = TONE[lv];
         const w = r.w - GAP, hh = r.h - GAP;
-        const roomy = w >= 77 && hh >= 70; // code + budget + lost + delay; smaller tiles: code + budget
+        const roomy = w >= 77 && hh >= 72; // code + budget + % of plan; smaller tiles: code + budget
+        const tall = roomy && hh >= (w < 105 ? 94 : 116); // room for lost MB + delay lines too
         const small = w >= 36 && hh >= 24;
         const sel = selected === h.project.code;
         const probs = problems(h);
@@ -92,8 +93,8 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
               <Box sx={{ fontSize: 9, lineHeight: 1.5 }}>
                 <b>{h.project.code}</b> · {h.project.name}<br />
                 Priority {LEVEL_LABEL[lv]} ({LEVEL_COLOUR_TH[lv]}) · งบ {h.project.budgetMB.toLocaleString()} MB<br />
-                ช้า {h.behindDays} วัน {isLate(h) ? `> ${DELAY_LIMIT} = เกินเกณฑ์` : `≤ ${DELAY_LIMIT} = ไม่เกิน`} · เสียเงิน {h.costPct.toFixed(1)}% ของงบ {isCostly(h) ? `> ${COST_LIMIT}% = เกินเกณฑ์` : `≤ ${COST_LIMIT}% = ไม่เกิน`}<br />
-                เงินที่เสีย +{fmtMB(h.costTotal)} MB{probs.length ? ` · ${probs.map((p) => `${p.name} ${fmtMB(p.mb)}`).join(" · ")}` : ""}<br />
+                งานจริง {h.actual.toFixed(0)}% ÷ แผน {h.plan.toFixed(0)}% = <b>ทำได้ {Math.round(h.spi * 100)}% ของแผน</b><br />
+                Additional Cost +{fmtMB(h.costTotal)} MB{probs.length ? ` · ${probs.map((p) => `${p.name} ${fmtMB(p.mb)}`).join(" · ")}` : ""}<br />
                 {h.behindDays ? `${h.behindDays} days late` : "On plan"}
                 {h.reasons.length ? <><br />{h.reasons.join(" · ")}</> : null}
                 <br /><i>คลิกเพื่อดูเฉพาะโครงการนี้ในตาราง</i>
@@ -103,12 +104,12 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
             <ButtonBase
               onClick={() => onPick(h.project.code)}
               aria-pressed={sel}
-              aria-label={`${h.project.code}, ${LEVEL_LABEL[lv]}, budget ${h.project.budgetMB} MB, lost ${fmtMB(h.costTotal)} MB, delay ${h.behindDays} days`}
+              aria-label={`${h.project.code}, ${LEVEL_LABEL[lv]}, budget ${h.project.budgetMB} MB, additional cost ${fmtMB(h.costTotal)} MB, delay ${h.behindDays} days`}
               sx={{
                 position: "absolute", left: r.x, top: r.y, width: w, height: hh, borderRadius: 0,
                 bgcolor: t.bg, color: t.ink, overflow: "hidden",
                 flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center",
-                p: roomy ? 1.5 : 0.25,
+                p: tall ? 1.5 : roomy ? 0.5 : 0.25,
                 boxShadow: sel ? "inset 0 0 0 2px #FFFFFF, 0 7px 17px rgba(16,24,40,0.35)" : "none",
                 zIndex: sel ? 2 : 0, opacity: selected && !sel ? 0.5 : 1,
                 transition: "filter 140ms, box-shadow 220ms cubic-bezier(0.16,1,0.3,1)",
@@ -126,8 +127,9 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
                   </Typography>
                   {roomy ? (
                     <Box sx={{ mt: 0.75, fontSize: w < 105 ? 9 : 11, fontWeight: 550, lineHeight: 1.45, opacity: 0.92, fontVariantNumeric: "tabular-nums", maxWidth: "100%", "& > div": { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }}>
-                      <div> + {fmtMB(h.costTotal)} MB</div>
-                      <div>{h.behindDays ? `Delay ${h.behindDays} days` : "On plan"}</div>
+                      <div>{Math.round(h.spi * 100)}% ของแผน</div>
+                      {tall ? <div>+ {fmtMB(h.costTotal)} MB</div> : null}
+                      {tall ? <div>{h.behindDays ? `Delay ${h.behindDays} days` : "On plan"}</div> : null}
                     </Box>
                   ) : null}
                 </>
@@ -138,7 +140,7 @@ export function PortfolioHeatmap({ list, selected, onPick, height = 294, problem
       })}
     </Box>
     <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="flex-end" useFlexGap sx={{ mt: 1, flexWrap: "wrap" }}>
-      <Typography variant="caption" color="text.secondary">ขนาดช่อง = งบโครงการ · เสีย = เงินที่เสียไปจาก NCR · CAR · เอกสารเปลี่ยนแปลง · Rework · ช้า = จำนวนวันที่ล่าช้า ณ วันนี้</Typography>
+      <Typography variant="caption" color="text.secondary">ขนาดช่อง = งบโครงการ · สี = งานจริง ÷ แผน · +MB = Additional Cost จาก NCR · CAR · เอกสารเปลี่ยนแปลง · Rework · ช้า = จำนวนวันที่ล่าช้า ณ วันนี้</Typography>
       {(["high", "medium", "low"] as Level[]).map((lv) => (
         <Stack key={lv} direction="row" spacing={0.5} alignItems="center">
           <Box sx={{ width: 8, height: 8, bgcolor: TONE[lv].bg }} />

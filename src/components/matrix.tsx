@@ -21,6 +21,7 @@ import Typography from "@mui/material/Typography";
 import { alpha, useTheme } from "@mui/material/styles";
 import { Fragment, useState, type ReactNode } from "react";
 import { DISCIPLINES, DISCIPLINE_NAME, type Discipline, type Project } from "@/data/types";
+import { PCT_RULE, pctRag } from "@/data/metrics";
 
 export interface MatrixGroup {
   label: string;
@@ -59,13 +60,13 @@ export function CountButton({ v, text, onClick, tone, title }: { v: number; text
 }
 
 /** Percent = number + icon + tone (the icon carries the state, not the colour alone). */
-export function PctText({ pct, good = 0.9, watch = 0.75 }: { pct: number; good?: number; watch?: number }) {
+export function PctText({ pct }: { pct: number }) {
   const theme = useTheme();
-  const state = pct >= good ? "ok" : pct >= watch ? "watch" : "low";
+  const state = ({ green: "ok", amber: "watch", red: "low" } as const)[pctRag(pct)];
   const tone = { ok: theme.palette.success.dark, watch: theme.palette.warning.dark, low: theme.palette.error.dark }[state];
   const Icon = { ok: CheckCircleOutlineIcon, watch: WarningAmberOutlinedIcon, low: ErrorOutlineIcon }[state];
   return (
-    <Tooltip title={{ ok: `ตามเกณฑ์ (≥ ${good * 100}%)`, watch: "ต้องติดตาม", low: `ต่ำกว่าเกณฑ์ (< ${watch * 100}%)` }[state]}>
+    <Tooltip title={PCT_RULE}>
       <Typography variant="body2" component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, color: tone, fontWeight: 700, whiteSpace: "nowrap" }}>
         <Icon sx={{ fontSize: 11 }} />{Math.round(pct * 100)}%
       </Typography>

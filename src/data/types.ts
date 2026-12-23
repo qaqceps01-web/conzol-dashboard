@@ -45,6 +45,8 @@ export interface RealProject {
   category: ProjectCategory;
   /** Project code used in the contractors' status file (inspection.json), when it differs. */
   inspectionCode?: string;
+  /** Real project manager (first name). */
+  pm?: string;
   /** Real budget in MB. Absent = the mock budget is used (heatmap tile size is then not real). */
   budgetMB?: number;
   /** One row of the EPS Project Summary report. */
@@ -181,9 +183,13 @@ export interface PunchItem {
   projectCode: string;
   discipline: Discipline;
   category: PunchCat;
+  /** What must be fixed, as written in the punch document. */
+  description: string;
   raisedDate: string;
-  /** Passed = re-inspected and accepted. */
-  passed: boolean;
+  /** Required complete date. */
+  dueDate: string;
+  /** Closed = re-inspected and accepted. The only other status is Open (owner, Dec 2026). */
+  closed: boolean;
 }
 
 /**

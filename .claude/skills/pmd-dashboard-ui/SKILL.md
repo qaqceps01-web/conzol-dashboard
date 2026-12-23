@@ -73,10 +73,10 @@ Plan filter (All · With plan · No plan = has a plan date in ConZol or not) →
 (`components/submission-chart.tsx`: bars per week/month on the right axis, cumulative lines on the left, table below with
 clickable period counts; the two axes are intentional, after the owner's ConZol chart) → all-project status table.
 No Plant → Category → Project drill panel (the owner removed it; use the top-bar scope).
-The **เทียบ S-Curve งาน กับ Progress RFI** button (`CompareButton`, on the submission chart) swaps the chart for `ProgressCompare` (`components/progress-compare.tsx`,
+The **เทียบ S-curve กับ Progress RFI** button (`CompareButton`, on the submission chart) swaps the chart for `ProgressCompare` (`components/progress-compare.tsx`,
 `progressCompare()` in metrics): S-curves in % on one scale, blue = **RFI** (planned ones only; owner: RFI reflects money and
 progress best), orange = work (budget-weighted; work is orange on every S-curve), teal = budget used (% of budget, MOCK),
-dashed = plan, solid = actual, faded monthly RFI bars, a **manpower strip** under it (people/day, own axis, MOCK until the
+dashed = plan, solid = actual (work lines are labelled "S-curve", never "งาน"; owner, Dec 2026), faded monthly RFI bars, a **manpower strip** under it (people/day, own axis, MOCK until the
 Daily Report history is loaded; `ManpowerStrip` in s-curve.tsx), and a table with each side's gap to plan plus budget and manpower rows.
 No single-project S-curve card on this page (owner removed it, Dec 2026); that chart is in the project detail dialog only.
 With no project chosen, the button first asks which project ("ดูรวมทุกโครงการ" is the last choice).
@@ -100,7 +100,7 @@ to that project only (click again or use the chip to show all).
 - **Projects table columns** follow the owner's notes: Budget with money lost under it (`+MB (x%)`) · Delivery = Progress
   (actual vs plan meter + gap pts), Handover (planned date only: the owner removed the forecast date because its basis was not clear) and Delay (+days behind plan today, not a forecast) · Drawings submitted/due-by-MDL counts (`32/45`, not %) per CE/ME/EE · ITP approved/total per discipline · RFI vs
   construction progress (two-line spark, same 0–100 scale) · RFI approved/raised + overdue · NCR · CAR · Impact
-  (cost % + MB + days, not counts) · Change open · Change impact (MB · days per CE/ME/EE, like NCR/CAR) · Punchlist A/B/C passed/total, then Rework cost last (owner swapped them). Punchlist is MOCK (`PUNCH` in seed,
+  (cost % + MB + days, not counts) · Change open · Change impact (MB · days per CE/ME/EE, like NCR/CAR) · Punchlist A/B/C closed/total, then Rework cost last (owner swapped them). Punchlist is MOCK (`PUNCH` in seed,
   labelled on screen until a punch register is connected; opens `PunchDialog`).
 - Hero chart colours: `HERO_CHART` in theme.ts (validated on the navy surface). Plan = grey baseline, no dual axis.
 

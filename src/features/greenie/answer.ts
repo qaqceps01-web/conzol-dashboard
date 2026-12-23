@@ -26,7 +26,7 @@ export function answer(q: string): string {
       `${h.project.code} · ${h.project.name} (PM ${h.project.pm})`,
       `• Delivery: ทำได้ ${h.actual.toFixed(1)}% vs แผน ${h.plan.toFixed(1)}% (SPI ${h.spi.toFixed(2)}), ${h.behindDays} days late`,
       `• Quality: NCR เปิด ${h.openNcr}, CAR เปิด ${h.openCar}, เลยกำหนด ${h.overdueIssues} ฉบับ`,
-      `• Cost: เสียจากการแก้ไข/เปลี่ยนแปลง ${fmtMB(h.costTotal)} MB (${h.costPct.toFixed(1)}% ของงบ)`,
+      `• Additional Cost: ${fmtMB(h.costTotal)} MB (${h.costPct.toFixed(1)}% ของงบ)`,
       `• ConZol: รอตอบกลับ ${h.docs.pending} (เกินกำหนด ${h.docs.overdue})`,
     ].join("\n");
   }
@@ -56,11 +56,11 @@ export function answer(q: string): string {
   }
   if (/COST|ค่าใช้จ่าย|เงิน|งบ|บาท|REWORK/.test(up)) {
     const src = Object.entries(t.bySource).sort((a, b) => b[1] - a[1]);
-    return `ค่าใช้จ่ายจากคุณภาพ & การเปลี่ยนแปลงรวม ${fmtMB(t.cost)} MB (${t.costPct.toFixed(2)}% ของงบรวม ${fmtMB(t.budget)} MB)\n` +
+    return `Additional Cost รวม (NCR · CAR · Change · Rework) ${fmtMB(t.cost)} MB (${t.costPct.toFixed(2)}% ของงบรวม ${fmtMB(t.budget)} MB)\n` +
       src.map(([k, v]) => `• ${k}: ${fmtMB(v)} MB`).join("\n");
   }
   if (/DELAY|ช้า|แผน|S-CURVE|SCURVE|PROGRESS|ความคืบหน้า|DELIVERY/.test(up)) {
-    const late = HEALTH.filter((h) => h.rag.d !== "green").sort((a, b) => a.spi - b.spi);
+    const late = HEALTH.filter((h) => h.behindDays > 0).sort((a, b) => a.spi - b.spi);
     return `On plan ${t.onTrack}/${t.projects} โครงการ, SPI ถ่วงงบ ${t.weightedSpi.toFixed(2)}\nLate projects:\n` +
       late.slice(0, 5).map((h) => `• ${h.project.code}: ${h.actual.toFixed(0)}% vs ${h.plan.toFixed(0)}% (SPI ${h.spi.toFixed(2)})`).join("\n");
   }
@@ -69,7 +69,7 @@ export function answer(q: string): string {
       HEALTH.slice(0, 3).map((h, i) => `${i + 1}. ${h.project.code} — ${h.reasons.slice(0, 2).join("; ") || "เฝ้าดู"}`).join("\n");
   }
   if (types.length) return types.map((k) => DEFINITIONS[k]).join("\n\n");
-  return "ลองถามได้เช่น:\n• โครงการไหนต้อง Focus?\n• NCR เปิดค้างเท่าไหร่\n• ค่าใช้จ่ายจากการเปลี่ยนแปลง\n• เอกสารเกินกำหนด\n• แบบ (Drawing) ช้ากี่ฉบับ\n• STSBPP เป็นยังไงบ้าง\n• FCR กับ DCR ต่างกันยังไง";
+  return "ลองถามได้เช่น:\n• โครงการไหนต้อง Focus?\n• NCR เปิดค้างเท่าไหร่\n• Additional Cost เท่าไหร่\n• เอกสารเกินกำหนด\n• แบบ (Drawing) ช้ากี่ฉบับ\n• STSBPP เป็นยังไงบ้าง\n• FCR กับ DCR ต่างกันยังไง";
 }
 
 let cache: ReturnType<typeof portfolioTotals> | null = null;
@@ -79,5 +79,5 @@ function topCause(list: string[]) {
   list.forEach((c) => m.set(c, (m.get(c) ?? 0) + 1));
   return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} (${v})`).join(", ") || "—";
 }
-export const SUGGESTIONS = ["โครงการไหนต้อง Focus?", "NCR เปิดค้างเท่าไหร่", "ค่าใช้จ่ายจากการเปลี่ยนแปลง", "FCR กับ DCR ต่างกันยังไง"];
+export const SUGGESTIONS = ["โครงการไหนต้อง Focus?", "NCR เปิดค้างเท่าไหร่", "Additional Cost เท่าไหร่", "FCR กับ DCR ต่างกันยังไง"];
 

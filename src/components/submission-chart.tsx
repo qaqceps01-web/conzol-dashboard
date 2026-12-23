@@ -112,7 +112,7 @@ export function SubmissionChart({ codes, planScope, label, picked, projects, onP
     <VCard
       title={label ? `Document Submission Plan & Progress · ${label}` : "Document Submission Plan & Progress"}
       hint={compare
-        ? <>S-curve สะสมเป็น % · <b>น้ำเงิน = RFI</b> · <b>ส้ม = งาน</b> · <b>เขียวอมฟ้า = Budget ที่ใช้ไป</b> · เส้นประ = แผน · เส้นทึบ = จริง · ม่วง = Manpower (ดูค่าที่ชี้หรือในตาราง) · แท่ง = RFI รายเดือน (แกนขวา)<br />เทียบกับ RFI เพราะสะท้อนเงินและความคืบหน้างานได้ตรงที่สุด · RFI นับเฉพาะที่มีแผน · งานถ่วงน้ำหนักตามงบโครงการ · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</>
+        ? <>กราฟสะสมเป็น % · <b>น้ำเงิน = RFI</b> · <b>ส้ม = S-curve (ความคืบหน้างาน)</b> · <b>เขียวอมฟ้า = Budget ที่ใช้ไป</b> · เส้นประ = แผน · เส้นทึบ = จริง · ม่วง = Manpower (ดูค่าที่ชี้หรือในตาราง) · แท่ง = RFI รายเดือน (แกนขวา)<br />เทียบกับ RFI เพราะสะท้อนเงินและความคืบหน้างานได้ตรงที่สุด · RFI นับเฉพาะที่มีแผน · S-curve ถ่วงน้ำหนักตามงบโครงการ · แผนงานเป็นข้อมูลตัวอย่างจนกว่าจะมีโมดูล Planning</>
         : planScope === "unplanned"
         ? <>เอกสารที่ <b>ไม่มี plan date</b> ใน ConZol · แท่ง = จำนวนในช่วงนั้น · เส้น = สะสม · คลิกตัวเลขในตารางเพื่อดูรายการ</>
         : <>ส่งแล้ว <b>{(head.pct * 100).toFixed(0)}%</b> ของเอกสารที่ถึงกำหนดส่งแล้ว ({head.submitted.toLocaleString()}/{head.due.toLocaleString()}) · แท่ง = จำนวนในช่วงนั้น · เส้น = สะสม · คลิกตัวเลขในตารางเพื่อดูรายการ{planScope === "all" ? <><br />Submit (actual) แบบ All รวมเอกสาร No plan date ด้วย · เทียบกับแผนตรง ๆ ให้เลือก With plan</> : null}</>}

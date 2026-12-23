@@ -3,17 +3,12 @@
 // Every table follows the same sticky navy header + Project parent / CE-ME-EE child layout, with click-to-drill-down.
 import AppsRoundedIcon from "@mui/icons-material/AppsRounded";
 import ChecklistRtlRoundedIcon from "@mui/icons-material/ChecklistRtlRounded";
-import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
 import ReportProblemOutlinedIcon from "@mui/icons-material/ReportProblemOutlined";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -26,10 +21,11 @@ import { useScope } from "@/app/scope";
 import { InspectionListDialog } from "@/components/inspection-ui";
 import { IssueListDialog } from "@/components/issue-grid";
 import { CountButton } from "@/components/matrix";
+import { PunchDialog } from "@/components/punch-dialog";
 import { VCard } from "@/components/vp-ui";
 import { INSPECTION } from "@/data/inspection";
 import {
-  changeRows, contractorFollowUp, correctiveOverdue, correctiveRows, fmtDate, fmtMB,
+  changeRows, contractorFollowUp, correctiveOverdue, correctiveRows, fmtMB,
   inspectionMatrixByDiscipline, issuesWhere, punchRows, punchWhere, scopeInspection,
   type ChangeLine, type CorrectiveLine, type InspectionDisc, type InspectionLine, type InspectionQuery,
   type IssueState, type PunchCatCount, type PunchLine,
@@ -61,49 +57,6 @@ const CAT_BADGE: Record<PunchCat, { label: string; bg: string; fg: string }> = {
   B: { label: "Cat B", bg: "warning.light", fg: "warning.dark" },
   C: { label: "Cat C", bg: "grey.100", fg: "text.secondary" },
 };
-
-function PunchListDialog({ open, onClose, title, rows }: { open: boolean; onClose: () => void; title: string; rows: PunchItem[] }) {
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Box sx={{ flex: 1 }}>{title} ({rows.length})</Box>
-        <IconButton onClick={onClose} aria-label="Close"><CloseOutlinedIcon /></IconButton>
-      </DialogTitle>
-      <DialogContent dividers sx={{ p: 0 }}>
-        <Table size="small" stickyHeader>
-          <TableHead>
-            <TableRow sx={{ "& th": { whiteSpace: "nowrap" } }}>
-              <TableCell>#</TableCell><TableCell>PUNCH ID</TableCell><TableCell>PROJECT</TableCell><TableCell>DISC</TableCell>
-              <TableCell>CATEGORY</TableCell><TableCell>RAISED</TableCell><TableCell>STATUS</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((p, i) => (
-              <TableRow key={p.id} hover>
-                <TableCell>{i + 1}</TableCell>
-                <TableCell sx={{ color: "primary.main", fontWeight: 600, whiteSpace: "nowrap" }}>{p.id}</TableCell>
-                <TableCell>{p.projectCode}</TableCell>
-                <TableCell>{p.discipline}</TableCell>
-                <TableCell>
-                  <Box component="span" sx={{ px: 0.75, py: 0.2, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: CAT_BADGE[p.category].bg, color: CAT_BADGE[p.category].fg }}>
-                    {CAT_BADGE[p.category].label}
-                  </Box>
-                </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(p.raisedDate)}</TableCell>
-                <TableCell>
-                  <Box component="span" sx={{ fontWeight: 700, fontSize: 12, color: p.passed ? "success.dark" : "warning.dark" }}>
-                    {p.passed ? "Passed" : "Open"}
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!rows.length ? <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: "text.secondary" }}>ไม่มีรายการ Punchlist</TableCell></TableRow> : null}
-          </TableBody>
-        </Table>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 function InlinePctBar({ pct, color = "#5CA941" }: { pct: number | null; color?: string }) {
   if (pct === null) return <Dash />;
@@ -163,8 +116,8 @@ export function ExecutionDetail() {
   const openIssue = (title: string, code: string, types: IssueType[], discipline: InspectionDisc | undefined, state: IssueState) =>
     setIssueDrill({ title, rows: issuesWhere({ codes: [code], types, discipline, state }).filter((i) => i.discipline === "CE" || i.discipline === "ME" || i.discipline === "EE") });
 
-  const openPunch = (title: string, code: string, discipline: InspectionDisc | undefined, category?: PunchCat, passed?: boolean) =>
-    setPunchDrill({ title, rows: punchWhere({ codes: [code], discipline, category, passed }) });
+  const openPunch = (title: string, code: string, discipline: InspectionDisc | undefined, category?: PunchCat, closed?: boolean) =>
+    setPunchDrill({ title, rows: punchWhere({ codes: [code], discipline, category, closed }) });
 
   const inspCells = (l: InspectionLine, q: InspectionQuery) => {
     const itp: InspectionQuery = { ...q, kind: "ITP" };
@@ -208,10 +161,10 @@ export function ExecutionDetail() {
         );
       })}
       <TableCell align="center" sx={{ ...bodySx, borderLeft: 1, borderColor: "divider" }}>
-        <CountButton v={l.ncr.total + l.car.total} text={`${fmtMB(l.costMB)} MB`} onClick={() => openIssue(`${label} · NCR + CAR impact`, code, ["NCR", "CAR"], disc2, "all")} />
+        <CountButton v={l.ncr.total + l.car.total} text={`${fmtMB(l.costMB)} MB`} onClick={() => openIssue(`${label} · NCR + CAR · Additional Cost / Time`, code, ["NCR", "CAR"], disc2, "all")} />
       </TableCell>
       <TableCell align="center" sx={bodySx}>
-        <CountButton v={l.delayDays} text={`${l.delayDays} d`} onClick={() => openIssue(`${label} · NCR + CAR impact`, code, ["NCR", "CAR"], disc2, "all")} />
+        <CountButton v={l.delayDays} text={`${l.delayDays} d`} onClick={() => openIssue(`${label} · NCR + CAR · Additional Cost / Time`, code, ["NCR", "CAR"], disc2, "all")} />
       </TableCell>
     </>
   );
@@ -226,10 +179,10 @@ export function ExecutionDetail() {
         </Fragment>
       ))}
       <TableCell align="center" sx={{ ...bodySx, borderLeft: 1, borderColor: "divider" }}>
-        <CountButton v={l.total} text={`${fmtMB(l.costMB)} MB`} onClick={() => openIssue(`${label} · Change impact`, code, [...CHANGE_TYPES], disc2, "all")} />
+        <CountButton v={l.total} text={`${fmtMB(l.costMB)} MB`} onClick={() => openIssue(`${label} · Change · Additional Cost / Time`, code, [...CHANGE_TYPES], disc2, "all")} />
       </TableCell>
       <TableCell align="center" sx={bodySx}>
-        <CountButton v={l.delayDays} text={`${l.delayDays} d`} onClick={() => openIssue(`${label} · Change impact`, code, [...CHANGE_TYPES], disc2, "all")} />
+        <CountButton v={l.delayDays} text={`${l.delayDays} d`} onClick={() => openIssue(`${label} · Change · Additional Cost / Time`, code, [...CHANGE_TYPES], disc2, "all")} />
       </TableCell>
     </>
   );
@@ -237,23 +190,23 @@ export function ExecutionDetail() {
   const pCatCells = (c: PunchCatCount, cat: PunchCat, code: string, disc2: InspectionDisc | undefined, label: string) => (
     <>
       <TableCell align="center" sx={{ ...bodySx, borderLeft: 1, borderColor: "divider" }}>
-        {c.total ? <CountButton v={c.total} text={`${c.passed}/${c.total}`} onClick={() => openPunch(`${label} · ${CAT_BADGE[cat].label}`, code, disc2, cat)} /> : <Dash />}
+        {c.total ? <CountButton v={c.total} text={`${c.closed}/${c.total}`} onClick={() => openPunch(`${label} · ${CAT_BADGE[cat].label}`, code, disc2, cat)} /> : <Dash />}
       </TableCell>
       <TableCell align="center" sx={bodySx}>
-        <CountButton v={c.open} tone={cat === "A" && c.open > 0 ? "error" : undefined} onClick={() => openPunch(`${label} · ${CAT_BADGE[cat].label} remaining`, code, disc2, cat, false)} />
+        <CountButton v={c.open} tone={cat === "A" && c.open > 0 ? "error" : undefined} onClick={() => openPunch(`${label} · ${CAT_BADGE[cat].label} · Open`, code, disc2, cat, false)} />
       </TableCell>
     </>
   );
 
   const pProgressCell = (l: PunchLine, code: string, disc2: InspectionDisc | undefined, label: string) => {
-    const pct = l.passPct == null ? 0 : Math.round(l.passPct * 100);
+    const pct = l.closePct == null ? 0 : Math.round(l.closePct * 100);
     return (
       <TableCell sx={{ ...bodySx, borderLeft: 1, borderColor: "divider", minWidth: 150 }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Box sx={{ flex: 1, height: 8, borderRadius: 1, bgcolor: "grey.200", overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: `${pct}%`, bgcolor: pct >= 85 ? "success.main" : pct >= 50 ? "primary.main" : "warning.main" }} />
           </Box>
-          <CountButton v={l.total} text={`${l.passed}/${l.total} (${pct}%)`} onClick={() => openPunch(`${label} · Punchlist`, code, disc2)} />
+          <CountButton v={l.total} text={`${l.closed}/${l.total} (${pct}%)`} onClick={() => openPunch(`${label} · Punchlist`, code, disc2)} />
         </Stack>
       </TableCell>
     );
@@ -359,13 +312,13 @@ export function ExecutionDetail() {
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>Actual</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>vs Plan %</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>Done</TableCell>
-                    <TableCell align="center" sx={{ ...headSx, top: H1 }}>Remain</TableCell>
+                    <TableCell align="center" sx={{ ...headSx, top: H1 }}>Open</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>Done %</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Plan</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>Actual</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>vs Plan %</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>Done</TableCell>
-                    <TableCell align="center" sx={{ ...headSx, top: H1 }}>Remain</TableCell>
+                    <TableCell align="center" sx={{ ...headSx, top: H1 }}>Open</TableCell>
                     <TableCell align="center" sx={{ ...headSx, top: H1 }}>Done %</TableCell>
                   </TableRow>
                 </TableHead>
@@ -435,7 +388,7 @@ export function ExecutionDetail() {
         <VCard
           title="Project × discipline · Quality (NCR / CAR)"
           count={qRows.length}
-          hint="Total = ทั้งหมด · On process = ยังไม่ปิด · Closed = ปิดแล้ว · Overdue = เลยกำหนดตอบ · Impact = ค่าใช้จ่าย (MB) และวันที่เสียรวม NCR + CAR"
+          hint="Total = ทั้งหมด · On process = ยังไม่ปิด · Closed = ปิดแล้ว · Overdue = เลยกำหนดตอบ · Additional Cost (MB) / Additional Time (วัน) = รวม NCR + CAR · * ข้อมูลตัวอย่าง รอ OCR"
           action={<Chip size="small" variant="outlined" label={`ข้อมูลตัวอย่าง (mock) · ณ ${AS_OF}`} sx={{ color: "text.secondary" }} />}
         >
           <Box sx={{ overflow: "auto", maxHeight: "calc(100vh - 240px)" }}>
@@ -445,14 +398,14 @@ export function ExecutionDetail() {
                   <TableCell rowSpan={2} sx={{ ...headSx, height: H1 }}>Project / Discipline</TableCell>
                   <TableCell colSpan={4} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>NCR</TableCell>
                   <TableCell colSpan={4} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>CAR</TableCell>
-                  <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Impact (NCR + CAR)*</TableCell>
+                  <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>NCR + CAR*</TableCell>
                 </TableRow>
                 <TableRow>
                   {["Total", "On process", "Closed", "Overdue", "Total", "On process", "Closed", "Overdue"].map((h, i) => (
                     <TableCell key={i} align="center" sx={{ ...headSx, top: H1, ...(i % 4 === 0 ? { borderLeft: 1 } : {}) }}>{h}</TableCell>
                   ))}
-                  <TableCell align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Budget</TableCell>
-                  <TableCell align="center" sx={{ ...headSx, top: H1 }}>Time</TableCell>
+                  <TableCell align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Additional Cost</TableCell>
+                  <TableCell align="center" sx={{ ...headSx, top: H1 }}>Additional Time</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -482,7 +435,7 @@ export function ExecutionDetail() {
         <VCard
           title="Project × discipline · Change (FCR / DCR / ECN / VO)"
           count={cRows.length}
-          hint="Total = ทั้งหมด · Open = ยังไม่ปิด · Overdue = เลยกำหนดตอบ (ส่วนหนึ่งของ Open) · Impact = ค่าใช้จ่าย (MB) และวันที่เสียรวมทุกเอกสาร Change"
+          hint="Total = ทั้งหมด · Open = ยังไม่ปิด · Overdue = เลยกำหนดตอบ (ส่วนหนึ่งของ Open) · Additional Cost (MB) / Additional Time (วัน) = รวมทุกเอกสาร Change · * ข้อมูลตัวอย่าง รอ OCR"
           action={<Chip size="small" variant="outlined" label={`ข้อมูลตัวอย่าง (mock) · ณ ${AS_OF}`} sx={{ color: "text.secondary" }} />}
         >
           <Box sx={{ overflow: "auto", maxHeight: "calc(100vh - 240px)" }}>
@@ -493,7 +446,7 @@ export function ExecutionDetail() {
                   {CHANGE_COLS.map(({ type }) => (
                     <TableCell key={type} colSpan={3} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>{type}</TableCell>
                   ))}
-                  <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Impact (Change)*</TableCell>
+                  <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>All Change*</TableCell>
                 </TableRow>
                 <TableRow>
                   {CHANGE_COLS.flatMap(({ type }) => (
@@ -501,8 +454,8 @@ export function ExecutionDetail() {
                       <TableCell key={`${type}-${h}`} align="center" sx={{ ...headSx, top: H1, ...(i === 0 ? { borderLeft: 1 } : {}) }}>{h}</TableCell>
                     ))
                   ))}
-                  <TableCell align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Budget</TableCell>
-                  <TableCell align="center" sx={{ ...headSx, top: H1 }}>Time</TableCell>
+                  <TableCell align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Additional Cost</TableCell>
+                  <TableCell align="center" sx={{ ...headSx, top: H1 }}>Additional Time</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -532,7 +485,7 @@ export function ExecutionDetail() {
         <VCard
           title="Project × discipline · Punchlist (A / B / C)"
           count={pActive.length}
-          hint="Pass / All = ตรวจผ่านแล้วจากทั้งหมด · Remain = รายการที่ยังต้องปิด · A = ก่อน Commissioning / Safety · B = ก่อนส่งมอบ (TOC) · C = หลังส่งมอบ"
+          hint="Closed / All = ปิดแล้วจากทั้งหมด · Open = รายการที่ยังต้องปิด · A = ก่อน Commissioning / Safety · B = ก่อนส่งมอบ (TOC) · C = หลังส่งมอบ"
           action={<Chip size="small" variant="outlined" label={`ข้อมูลตัวอย่าง (mock) · ณ ${AS_OF}`} sx={{ color: "text.secondary" }} />}
         >
           <Box sx={{ overflow: "auto", maxHeight: "calc(100vh - 240px)" }}>
@@ -543,12 +496,12 @@ export function ExecutionDetail() {
                   <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Cat A (Safety)</TableCell>
                   <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Cat B (TOC)</TableCell>
                   <TableCell colSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Cat C (Minor)</TableCell>
-                  <TableCell rowSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Passed / Total</TableCell>
+                  <TableCell rowSpan={2} align="center" sx={{ ...headSx, borderLeft: 1, height: H1 }}>Closed / Total</TableCell>
                 </TableRow>
                 <TableRow>
                   {PUNCH_CATS.flatMap((cat) => [
-                    <TableCell key={`${cat}-pt`} align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Pass / All</TableCell>,
-                    <TableCell key={`${cat}-open`} align="center" sx={{ ...headSx, top: H1 }}>Remain</TableCell>,
+                    <TableCell key={`${cat}-pt`} align="center" sx={{ ...headSx, top: H1, borderLeft: 1 }}>Closed / All</TableCell>,
+                    <TableCell key={`${cat}-open`} align="center" sx={{ ...headSx, top: H1 }}>Open</TableCell>,
                   ])}
                 </TableRow>
               </TableHead>
@@ -587,7 +540,7 @@ export function ExecutionDetail() {
 
       <InspectionListDialog data={insp} query={inspDrill} onClose={() => setInspDrill(null)} />
       <IssueListDialog open={!!issueDrill} onClose={() => setIssueDrill(null)} title={issueDrill?.title ?? ""} rows={issueDrill?.rows ?? []} />
-      <PunchListDialog open={!!punchDrill} onClose={() => setPunchDrill(null)} title={punchDrill?.title ?? ""} rows={punchDrill?.rows ?? []} />
+      <PunchDialog open={!!punchDrill} onClose={() => setPunchDrill(null)} title={punchDrill?.title ?? ""} rows={punchDrill?.rows ?? []} />
     </Stack>
   );
 }

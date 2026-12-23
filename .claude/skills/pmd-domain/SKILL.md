@@ -80,10 +80,10 @@ Assumed mapping; confirm with QC how ITP pass/fail and RFI responses are recorde
 ## RAG thresholds
 | | Green | Amber | Red |
 |---|---|---|---|
-| Delivery | SPI ≥ 0.95 and delay ≤ 20 d | SPI < 0.95 or delay > 20 d | SPI < 0.88 or delay > 60 d |
+| Any "done ÷ plan" % (delivery, priority, drawings, ITP, RFI, punch) | > 80 % | 60–80 % | < 60 % |
 | Quality | score ≥ 80 | 65–79 | < 65 |
 | Cost | < 1.5 % of budget | 1.5–3 % | > 3 % |
-These are placeholder values. Agree them with the VP, then change them **only** in `metrics.ts` and in this table.
+The 80 / 60 rule is the owner's (Dec 2026), one function: `pctRag`, on the rounded percent. Quality and Cost are placeholder values. Agree them with the VP, then change them **only** in `metrics.ts` and in this table.
 
 ## Audiences
 - **VP**: priority donut + project list; rule-based reasons that name the trigger and the impact: gap in points
@@ -98,13 +98,22 @@ Money is in **MB** (million THB). Dates are ISO and Gregorian. Thai sources may 
 (`15/09/69` = 2026-09-15). Convert them on ingest. Disciplines: CE, ME, EE, IC, GEN.
 
 ## VP priority breakdown (`levelOf` in `metrics.ts`)
-Donut + project list (owner, Dec 2026). Two impacts, **never summed** into one number (different units, weights would be arbitrary):
-**days behind plan** (`daysBehindPlan`) and **cost** (NCR+CAR+FCR+DCR+ECN+VO + rework, % of budget).
-Limits: **20 days** and **1.5 %** (the amber thresholds of Delivery and Cost).
+Donut, heatmap and project list (owner, Dec 2026): **actual progress ÷ plan progress today**, by the 80 / 60 rule.
+It replaced the "days late + cost" rule, whose cost and budget are still mock. Days late (> 20) and cost (> 1.5 %) are
+still printed red in the table but do not set the priority.
 | Level | Rule | Colour |
 |---|---|---|
-| High | both exceeded | red |
-| Medium | one exceeded | amber |
-| Low | none | green |
+| High | < 60 % of plan | red |
+| Medium | 60–80 % | amber |
+| Low | > 80 % | green |
 The list beside the donut says where the problem is: NCR/CAR, Change and Rework in MB, biggest first.
 Rejected: SPI × quality score; delay × cost bubble map (owner could not see where the problem was); donut without a list.
+
+## Additional Cost / Additional Time and Punchlist (owner, Dec 2026)
+- Cost and time that come from documents (NCR, CAR, FCR, DCR, ECN, VO) are always called **Additional Cost** and
+  **Additional Time** on screen, never "Impact", "Cost" or "Time". "Delay" (days behind plan) is a different number.
+- Risk matrix (Execution) reads in %: Additional Cost ÷ budget, Additional Time ÷ planned duration (`additionalPct`).
+  The quadrant lines are the middle of the axes, so zones are relative to the projects shown.
+  Bubble = project budget in three sizes only: S ≤ 100, M 100–500, L > 500 MB (`projectSize`).
+- Punch lists (`components/punch-dialog.tsx`) show only DOC ID, DISC, DESCRIPTION, REQUIRED COMPLETE DATE and STATUS,
+  with DISC (CE / ME / EE) and STATUS filters. Status is only **Open** or **Closed** (no "Passed").

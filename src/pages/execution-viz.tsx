@@ -1,16 +1,11 @@
 // Execution · Visualization: compact single-screen overview (2 rows × 2 cards) covering all 4 Execution families:
-//   Row 1: Cost & Time Risk Matrix (4 quadrants)              |  Quality & Change Impact by Project (sorted Critical first)
-//   Row 2: Control · ITP / RFI Overview (by project / plan)   |  Punchlist Pivot by Project (A/B/C + Pass Rate bar / By Category / vs Progress)
-import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+//   Row 1: Additional Cost & Time Risk Matrix in % (4 quadrants) |  Additional Cost & Time by Project (sorted Critical first)
+//   Row 2: Control · ITP / RFI Overview (by project / plan)   |  Punchlist Pivot by Project (A/B/C + Close % bar / By Category / vs Progress)
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
 import Grid from "@mui/material/Grid";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -33,16 +28,17 @@ import { useScope } from "@/app/scope";
 import { InspectionListDialog } from "@/components/inspection-ui";
 import { IssueListDialog } from "@/components/issue-grid";
 import { CountButton } from "@/components/matrix";
+import { PunchDialog } from "@/components/punch-dialog";
 import { ProjectFilter } from "@/components/project-filter";
 import { TYPE_COLOR } from "@/components/ui";
 import { PillTabs, VCard } from "@/components/vp-ui";
 import { INSPECTION } from "@/data/inspection";
 import {
-  controlByDiscipline, fmtDate, fmtMB, inspectionProjectSummary, issueStatusByType,
-  issuesWhere, punchPortfolioSummary, punchRows, punchWhere, scopeInspection,
-  type InspectionQuery, type IssueState,
+  INSPECTION_DISCS, PROJECT_SIZES, additionalPct, controlByDiscipline, fmtMB, inspectionProjectSummary, issueStatusByType,
+  issuesWhere, projectSize, punchPortfolioSummary, punchRows, punchWhere, scopeInspection,
+  type InspectionDisc, type InspectionQuery, type IssueState, type ProjectSize,
 } from "@/data/metrics";
-import { AS_OF } from "@/data/seed";
+import { AS_OF, BUDGET_NOTE } from "@/data/seed";
 import { CHANGE_TYPES, ISSUE_TYPES, PUNCH_CATS, QUALITY_TYPES, type Issue, type IssueType, type PunchCat, type PunchItem } from "@/data/types";
 
 type DocGroup = "all" | "quality" | "change";
@@ -129,80 +125,137 @@ function GreenPctBar({ pct }: { pct: number }) {
 interface TypeSplit { total: number; closed: number; open: number; overdue: number }
 interface RiskPoint {
   code: string; name: string; days: number; costMB: number;
+  /** Additional Cost ÷ budget and Additional Time ÷ planned duration, in %. */
+  costPct: number; timePct: number; budgetMB: number;
   total: number; closed: number; open: number; overdue: number;
   ncr: TypeSplit; car: TypeSplit; change: TypeSplit;
   zone: RiskZone;
 }
 
-/** 4-quadrant Cost & Time Risk Matrix (SVG) with collision-free labels. */
+/** Axis end: 15% headroom, rounded up so that the middle line is a round number. */
+const axisMax = (v: number[]) => {
+  const top = Math.max(0, ...v) * 1.15, step = top > 20 ? 10 : 2;
+  return Math.max(2, Math.ceil(top / step) * step);
+};
+/** Three bubble sizes only, close to each other (owner, Dec 2026). */
+const BUBBLE_R: Record<ProjectSize, number> = { S: 4.5, M: 6.5, L: 8.5 };
+
+function PctOf({ v }: { v: number }) {
+  return <Box component="span" sx={{ fontSize: 11, fontWeight: 400, color: "text.secondary" }}>({v.toFixed(1)}%)</Box>;
+}
+
+interface LabelBox { x0: number; x1: number; y0: number; y1: number }
+const overlaps = (a: LabelBox, b: LabelBox) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+/** 4-quadrant risk matrix (SVG): Additional Time % × Additional Cost %, bubble = project size, collision-free labels. */
 function RiskMatrix({ points, maxX, maxY, onSelect }: { points: RiskPoint[]; maxX: number; maxY: number; onSelect: (p: RiskPoint) => void }) {
-  if (!points.length) return <Typography variant="body2" color="text.secondary" sx={{ py: 4 }}>ไม่มีข้อมูล Impact ในตัวกรองนี้</Typography>;
+  if (!points.length) return <Typography variant="body2" color="text.secondary" sx={{ py: 4 }}>ไม่มีข้อมูล Additional Cost / Additional Time ในตัวกรองนี้</Typography>;
   const W = 440, H = 250, pad = { l: 44, r: 18, t: 16, b: 32 };
   const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const sx = (x: number) => pad.l + (x / maxX) * pw;
   const sy = (y: number) => pad.t + ph - (y / maxY) * ph;
   const midX = pad.l + pw / 2, midY = pad.t + ph / 2;
+  const right = pad.l + pw, bottom = pad.t + ph;
 
-  // Greedy label placement (highest impact first) so labels never overlap on screen.
-  const placed: { x: number; y: number }[] = [];
-  const labelVisible = new Set<string>();
-  const ordered = [...points].sort((a, b) => RISK_META[a.zone].rank - RISK_META[b.zone].rank || b.costMB - a.costMB || b.days - a.days);
-  for (const p of ordered) {
-    const cx = sx(p.days), cy = sy(p.costMB);
-    if (!placed.some((q) => Math.abs(q.x - cx) < 58 && Math.abs(q.y - cy) < 13)) {
-      placed.push({ x: cx, y: cy });
-      labelVisible.add(p.code);
+  // Big bubbles first, so a small one is never hidden behind a big one.
+  const dots = points
+    .map((p) => ({ p, cx: sx(p.timePct), cy: sy(p.costPct), r: BUBBLE_R[projectSize(p.budgetMB)] }))
+    .sort((a, b) => b.r - a.r);
+
+  // Zone names sit at the top of their quadrant, or at the bottom when a bubble is in the way.
+  const zone = (text: string, fill: string, left: boolean, y: number) => {
+    const w = text.length * 5.8 + 6, x0 = left ? pad.l : right - w;
+    const at = (y0: number): LabelBox => ({ x0, x1: x0 + w, y0, y1: y0 + 16 });
+    const spots = [at(y), at(y + ph / 2 - 16)];
+    const box = spots.find((b) => !dots.some((d) => overlaps(b, { x0: d.cx - d.r, x1: d.cx + d.r, y0: d.cy - d.r, y1: d.cy + d.r }))) ?? spots[0]!;
+    return { text, fill, left, box };
+  };
+  const zones = [
+    zone("Monitoring", "#A16207", true, pad.t), zone("Critical", "#B91C1C", false, pad.t),
+    zone("Low Risk", "#15803D", true, midY), zone("Monitoring", "#A16207", false, midY),
+  ];
+
+  // Labels: highest risk first; try right, left, above, below; a label never covers a bubble, a zone name or another
+  // label. With no free spot the code stays in the tooltip only.
+  const taken: LabelBox[] = [
+    ...dots.map((d) => ({ x0: d.cx - d.r, x1: d.cx + d.r, y0: d.cy - d.r, y1: d.cy + d.r })),
+    ...zones.map((z) => z.box),
+  ];
+  const labels = new Map<string, { x: number; y: number }>();
+  for (const { code } of points) {
+    const d = dots.find((x) => x.p.code === code)!;
+    const w = code.length * 5.6;
+    const spots = [
+      { x: d.cx + d.r + 2 + w / 2, y: d.cy }, { x: d.cx - d.r - 2 - w / 2, y: d.cy },
+      { x: d.cx, y: d.cy - d.r - 6 }, { x: d.cx, y: d.cy + d.r + 6 },
+    ];
+    for (const s of spots) {
+      const box = { x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - 4.5, y1: s.y + 4.5 };
+      if (box.x0 < pad.l || box.x1 > right || box.y0 < pad.t || box.y1 > bottom || taken.some((t) => overlaps(box, t))) continue;
+      taken.push(box);
+      labels.set(code, s);
+      break;
     }
   }
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", maxHeight: 264, display: "block" }} role="img" aria-label="Cost and Time Risk Matrix">
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", maxHeight: 264, display: "block" }} role="img" aria-label="Additional Cost and Additional Time Risk Matrix, in percent">
         <rect x={pad.l} y={pad.t} width={pw / 2} height={ph / 2} fill="#FEF9C3" />
         <rect x={midX} y={pad.t} width={pw / 2} height={ph / 2} fill="#FEF2F2" />
         <rect x={pad.l} y={midY} width={pw / 2} height={ph / 2} fill="#F0FDF4" />
         <rect x={midX} y={midY} width={pw / 2} height={ph / 2} fill="#FEF9C3" />
 
-        <line x1={midX} y1={pad.t} x2={midX} y2={pad.t + ph} stroke="#CBD5E1" strokeDasharray="4 4" />
-        <line x1={pad.l} y1={midY} x2={pad.l + pw} y2={midY} stroke="#CBD5E1" strokeDasharray="4 4" />
+        <line x1={midX} y1={pad.t} x2={midX} y2={bottom} stroke="#CBD5E1" strokeDasharray="4 4" />
+        <line x1={pad.l} y1={midY} x2={right} y2={midY} stroke="#CBD5E1" strokeDasharray="4 4" />
 
-        <text x={pad.l + 6} y={pad.t + 13} fontSize="9.5" fontWeight="700" fill="#A16207">Monitoring</text>
-        <text x={pad.l + pw - 6} y={pad.t + 13} fontSize="9.5" fontWeight="700" fill="#B91C1C" textAnchor="end">Critical (Cost & Delay)</text>
-        <text x={pad.l + 6} y={pad.t + ph - 6} fontSize="9.5" fontWeight="700" fill="#15803D">Low Risk</text>
-        <text x={pad.l + pw - 6} y={pad.t + ph - 6} fontSize="9.5" fontWeight="700" fill="#A16207" textAnchor="end">Monitoring</text>
+        {zones.map((z, i) => (
+          <text key={i} x={z.left ? z.box.x0 + 6 : z.box.x1 - 6} y={z.box.y0 + 12} fontSize="9.5" fontWeight="700" fill={z.fill} textAnchor={z.left ? "start" : "end"}>{z.text}</text>
+        ))}
 
-        <line x1={pad.l} y1={pad.t} x2={pad.l} y2={pad.t + ph} stroke="#94A3B8" />
-        <line x1={pad.l} y1={pad.t + ph} x2={pad.l + pw} y2={pad.t + ph} stroke="#94A3B8" />
+        <line x1={pad.l} y1={pad.t} x2={pad.l} y2={bottom} stroke="#94A3B8" />
+        <line x1={pad.l} y1={bottom} x2={right} y2={bottom} stroke="#94A3B8" />
 
-        {[0, 0.5, 1].map((t) => {
-          const v = Math.round(maxY * t);
-          return <text key={`y-${t}`} x={pad.l - 6} y={sy(v) + 3} fontSize="9.5" fill="#64748B" textAnchor="end">{v}</text>;
-        })}
-        {[0, 0.5, 1].map((t) => {
-          const v = Math.round(maxX * t);
-          return <text key={`x-${t}`} x={sx(v)} y={pad.t + ph + 13} fontSize="9.5" fill="#64748B" textAnchor="middle">{v}</text>;
-        })}
+        {[0, 0.5, 1].map((t) => (
+          <text key={`y-${t}`} x={pad.l - 6} y={sy(maxY * t) + 3} fontSize="9.5" fill="#64748B" textAnchor="end">{maxY * t}%</text>
+        ))}
+        {[0, 0.5, 1].map((t) => (
+          <text key={`x-${t}`} x={sx(maxX * t)} y={bottom + 13} fontSize="9.5" fill="#64748B" textAnchor="middle">{maxX * t}%</text>
+        ))}
 
-        <text x={pad.l + pw / 2} y={H - 4} fontSize="10" fontWeight="600" fill="#475467" textAnchor="middle">Time Impact (days)</text>
-        <text x={12} y={pad.t + ph / 2} fontSize="10" fontWeight="600" fill="#475467" textAnchor="middle" transform={`rotate(-90 12 ${pad.t + ph / 2})`}>Cost (MB)</text>
+        <text x={pad.l + pw / 2} y={H - 4} fontSize="10" fontWeight="600" fill="#475467" textAnchor="middle">Additional Time (% of planned duration)</text>
+        <text x={12} y={pad.t + ph / 2} fontSize="10" fontWeight="600" fill="#475467" textAnchor="middle" transform={`rotate(-90 12 ${pad.t + ph / 2})`}>Additional Cost (% of budget)</text>
 
+        {dots.map(({ p, cx, cy, r }) => (
+          <Tooltip
+            key={p.code}
+            title={
+              <>
+                <b>{p.code}</b> · {p.name}<br />
+                ขนาด {projectSize(p.budgetMB)} · งบ {p.budgetMB.toLocaleString()} MB<br />
+                Additional Cost {fmtMB(p.costMB)} MB ({p.costPct.toFixed(1)}%)<br />
+                Additional Time {p.days} d ({p.timePct.toFixed(1)}%)<br />
+                เอกสาร {p.total} · ปิด {p.closed} · ค้าง {p.open}{p.overdue ? ` · Overdue ${p.overdue}` : ""}
+              </>
+            }
+          >
+            <circle cx={cx} cy={cy} r={r} onClick={() => onSelect(p)} style={{ cursor: "pointer" }} fill={RISK_META[p.zone].dot} fillOpacity={0.88} stroke="#fff" strokeWidth={1.25} />
+          </Tooltip>
+        ))}
         {points.map((p) => {
-          const cx = sx(p.days), cy = sy(p.costMB);
-          const nearRight = cx > pad.l + pw - 62;
-          return (
-            <Tooltip key={p.code} title={`${p.code} · ${p.name} — ${fmtMB(p.costMB)} MB · ${p.days} d (เกิดขึ้น ${p.total} · ปิด ${p.closed} · ค้าง ${p.open}${p.overdue ? `, Overdue ${p.overdue}` : ""})`}>
-              <g onClick={() => onSelect(p)} style={{ cursor: "pointer" }}>
-                <circle cx={cx} cy={cy} r={Math.min(8.5, 4.5 + Math.sqrt(p.total) * 0.6)} fill={RISK_META[p.zone].dot} fillOpacity={0.88} stroke="#fff" strokeWidth={1.5} />
-                {labelVisible.has(p.code) ? (
-                  <text x={nearRight ? cx - 8 : cx + 8} y={cy + 3} fontSize="8.5" fontWeight="700" fill="#18212F" textAnchor={nearRight ? "end" : "start"}>
-                    {p.code}
-                  </text>
-                ) : null}
-              </g>
-            </Tooltip>
-          );
+          const l = labels.get(p.code);
+          return l ? <text key={p.code} x={l.x} y={l.y + 3} fontSize="8.5" fontWeight="700" fill="#18212F" textAnchor="middle" onClick={() => onSelect(p)} style={{ cursor: "pointer" }}>{p.code}</text> : null;
         })}
       </svg>
+      <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 0.75, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
+        <Typography variant="caption" color="text.secondary">ขนาดจุด = งบโครงการ{BUDGET_NOTE ? " (งบเป็นข้อมูลตัวอย่าง)" : ""}</Typography>
+        {PROJECT_SIZES.map(({ size, label }) => (
+          <Stack key={size} direction="row" spacing={0.5} alignItems="center">
+            <Box sx={{ width: BUBBLE_R[size] * 2, height: BUBBLE_R[size] * 2, borderRadius: "50%", bgcolor: "grey.500" }} />
+            <Typography variant="caption" color="text.secondary">{label}</Typography>
+          </Stack>
+        ))}
+      </Stack>
     </Box>
   );
 }
@@ -213,49 +266,6 @@ const PUNCH_META: Record<PunchCat, { name: string; color: string; bg: string; fg
   C: { name: "C – Minor (Post-TOC)", color: "#64748B", bg: "grey.100", fg: "text.secondary" },
 };
 
-function PunchDialog({ open, onClose, title, rows }: { open: boolean; onClose: () => void; title: string; rows: PunchItem[] }) {
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Box sx={{ flex: 1 }}>{title} ({rows.length})</Box>
-        <IconButton onClick={onClose} aria-label="Close"><CloseOutlinedIcon /></IconButton>
-      </DialogTitle>
-      <DialogContent dividers sx={{ p: 0 }}>
-        <Table size="small" stickyHeader>
-          <TableHead>
-            <TableRow sx={{ "& th": { whiteSpace: "nowrap" } }}>
-              <TableCell>#</TableCell><TableCell>PUNCH ID</TableCell><TableCell>PROJECT</TableCell><TableCell>DISC</TableCell>
-              <TableCell>CATEGORY</TableCell><TableCell>RAISED</TableCell><TableCell>STATUS</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((p, i) => (
-              <TableRow key={p.id} hover>
-                <TableCell>{i + 1}</TableCell>
-                <TableCell sx={{ color: "primary.main", fontWeight: 600, whiteSpace: "nowrap" }}>{p.id}</TableCell>
-                <TableCell>{p.projectCode}</TableCell>
-                <TableCell>{p.discipline}</TableCell>
-                <TableCell>
-                  <Box component="span" sx={{ px: 0.75, py: 0.2, borderRadius: 1, fontSize: 11, fontWeight: 700, bgcolor: PUNCH_META[p.category].bg, color: PUNCH_META[p.category].fg }}>
-                    Cat {p.category}
-                  </Box>
-                </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(p.raisedDate)}</TableCell>
-                <TableCell>
-                  <Box component="span" sx={{ fontWeight: 700, fontSize: 12, color: p.passed ? "success.dark" : "warning.dark" }}>
-                    {p.passed ? "Passed" : "Open"}
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!rows.length ? <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: "text.secondary" }}>ไม่มีรายการ Punchlist</TableCell></TableRow> : null}
-          </TableBody>
-        </Table>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function ExecutionViz() {
   const { health, codes: scopeCodes, inScope } = useScope();
   const [picked, setPicked] = useState<string[]>([]);
@@ -263,6 +273,7 @@ export function ExecutionViz() {
   const [riskMode, setRiskMode] = useState<"matrix" | "type">("matrix");
   const [ctrlMode, setCtrlMode] = useState<"table" | "plan">("table");
   const [punchMode, setPunchMode] = useState<"pivot" | "category" | "trend">("pivot");
+  const [punchDisc, setPunchDisc] = useState<"ALL" | InspectionDisc>("ALL");
   const [inspDrill, setInspDrill] = useState<InspectionQuery | null>(null);
   const [issueDrill, setIssueDrill] = useState<{ title: string; rows: Issue[] } | null>(null);
   const [punchDrill, setPunchDrill] = useState<{ title: string; rows: PunchItem[] } | null>(null);
@@ -296,18 +307,18 @@ export function ExecutionViz() {
       const ncr = splitOf(list.filter((i) => i.type === "NCR"));
       const car = splitOf(list.filter((i) => i.type === "CAR"));
       const change = splitOf(list.filter((i) => CHANGE_TYPES.includes(i.type)));
-      return [{ code, name: h.project.name, days, costMB, ...all, ncr, car, change }];
+      return [{ code, name: h.project.name, budgetMB: h.project.budgetMB, days, costMB, ...additionalPct(h.project, costMB, days), ...all, ncr, car, change }];
     });
-    const mx = Math.max(10, Math.ceil((Math.max(0, ...raw.map((p) => p.days)) * 1.15) / 10) * 10);
-    const my = Math.max(5, Math.ceil((Math.max(0, ...raw.map((p) => p.costMB)) * 1.15) / 5) * 5);
+    const mx = axisMax(raw.map((p) => p.timePct));
+    const my = axisMax(raw.map((p) => p.costPct));
     const pts: RiskPoint[] = raw
       .map((p) => {
-        const hiCost = p.costMB >= my / 2;
-        const hiDelay = p.days >= mx / 2;
+        const hiCost = p.costPct >= my / 2;
+        const hiDelay = p.timePct >= mx / 2;
         const zone: RiskZone = hiCost && hiDelay ? "critical" : hiCost ? "highCost" : hiDelay ? "schedule" : "low";
         return { ...p, zone };
       })
-      .sort((a, b) => RISK_META[a.zone].rank - RISK_META[b.zone].rank || b.costMB - a.costMB || b.days - a.days);
+      .sort((a, b) => RISK_META[a.zone].rank - RISK_META[b.zone].rank || b.costPct - a.costPct || b.timePct - a.timePct);
     const sumSplit = (pick: (p: RiskPoint) => TypeSplit): TypeSplit => ({
       total: pts.reduce((s, p) => s + pick(p).total, 0),
       closed: pts.reduce((s, p) => s + pick(p).closed, 0),
@@ -336,19 +347,21 @@ export function ExecutionViz() {
   const discSummary = useMemo(() => controlByDiscipline(insp), [insp]);
 
   // Row 2 Right: Punchlist Pivot by Project + Category Summary + vs Progress
-  const pSummary = useMemo(() => punchPortfolioSummary(activeCodes), [activeCodes]);
+  const pDisc = punchDisc === "ALL" ? undefined : punchDisc;
+  const pTitle = pDisc ? `${pDisc} · ` : "";
+  const pSummary = useMemo(() => punchPortfolioSummary(activeCodes, pDisc), [activeCodes, pDisc]);
   const pPivot = useMemo(
-    () => punchRows(activeCodes)
+    () => punchRows(activeCodes, pDisc)
       .map((r) => ({ ...r, progress: Math.round(health.find((h) => h.project.code === r.project.code)?.actual ?? 0) }))
       .sort((a, b) => b.total.A.open - a.total.A.open || b.total.open - a.total.open || b.total.total - a.total.total),
-    [activeCodes, health],
+    [activeCodes, health, pDisc],
   );
   const pActive = useMemo(() => pPivot.filter((r) => r.total.total > 0), [pPivot]);
 
   const openIssues = (title: string, types: IssueType[], state: IssueState = "all", code?: string) =>
     setIssueDrill({ title, rows: issuesWhere({ codes: code ? [code] : activeCodes, types, state }) });
-  const openPunch = (title: string, code?: string, category?: PunchCat, passed?: boolean) =>
-    setPunchDrill({ title, rows: punchWhere({ codes: code ? [code] : activeCodes, category, passed }) });
+  const openPunch = (title: string, code?: string, category?: PunchCat, closed?: boolean) =>
+    setPunchDrill({ title, rows: punchWhere({ codes: code ? [code] : activeCodes, discipline: pDisc, category, closed }) });
 
   const projectCount = (code: string) => issuesWhere({ codes: [code], types: [...ISSUE_TYPES] }).length;
 
@@ -365,12 +378,12 @@ export function ExecutionViz() {
         </Stack>
       </Stack>
 
-      {/* ROW 1: Cost & Time Risk Matrix (Left)  |  Impact Summary by Project sorted Critical first (Right) */}
+      {/* ROW 1: Additional Cost & Time Risk Matrix (Left)  |  Summary by Project sorted Critical first (Right) */}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 5 }} sx={{ minWidth: 0 }}>
           <VCard
-            title="Cost & Time Risk Matrix*"
-            hint="วัดจากผลกระทบเงิน (MB) และเวลา (วัน) · คลิกจุดเพื่อดูรายการ · * ข้อมูลตัวอย่าง รอ OCR"
+            title="Additional Cost & Additional Time Risk Matrix*"
+            hint="Additional Cost = % ของงบ · Additional Time = % ของระยะเวลาตามแผน · คลิกจุดเพื่อกรองโครงการ · * ข้อมูลตัวอย่าง รอ OCR"
             action={
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <PillTabs label="Risk group" value={riskGroup} onChange={setRiskGroup} items={GROUP_ITEMS} />
@@ -385,9 +398,9 @@ export function ExecutionViz() {
                 {riskByType.map((r) => (
                   <Box key={r.type} sx={{ display: "grid", gridTemplateColumns: "48px minmax(0,1fr) 110px", gap: 1, alignItems: "center" }}>
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>{r.type}</Typography>
-                    <Tooltip title={`${r.type}: ${fmtMB(r.costMB)} MB · ${r.delayDays} d`}>
+                    <Tooltip title={`${r.type}: Additional Cost ${fmtMB(r.costMB)} MB · Additional Time ${r.delayDays} d`}>
                       <ButtonBase
-                        onClick={() => openIssues(`${r.type} · Impact`, [r.type])}
+                        onClick={() => openIssues(`${r.type} · Additional Cost / Time`, [r.type])}
                         sx={{ display: "block", height: 18, borderRadius: 1, bgcolor: "grey.100", overflow: "hidden", textAlign: "left" }}
                       >
                         <Box sx={{ height: "100%", width: `${(r.costMB / maxTypeCost) * 100}%`, bgcolor: TYPE_COLOR[r.type] }} />
@@ -405,7 +418,7 @@ export function ExecutionViz() {
 
         <Grid size={{ xs: 12, lg: 7 }} sx={{ minWidth: 0 }}>
           <VCard
-            title={`Quality & Change · Impact by Project* (${riskGroup === "all" ? "NCR / CAR / Change" : riskGroup === "quality" ? "NCR / CAR" : "Change"})`}
+            title={`Additional Cost & Additional Time by Project* (${riskGroup === "all" ? "NCR / CAR / Change" : riskGroup === "quality" ? "NCR / CAR" : "Change"})`}
             count={riskPoints.length}
             hint="เรียงจาก Critical ก่อน · NCR / CAR / Change = จำนวนที่เกิดขึ้นทั้งหมด (สีแดง = มี Overdue) · คลิกตัวเลขเพื่อดูรายการเอกสาร"
           >
@@ -421,8 +434,8 @@ export function ExecutionViz() {
                     {riskGroup !== "quality" ? <TableCell align="center" sx={headSx}>Change</TableCell> : null}
                     <TableCell align="center" sx={headSx}>Close %</TableCell>
                     <TableCell align="center" sx={headSx}>Overdue %</TableCell>
-                    <TableCell align="right" sx={headSx}>Cost (MB)</TableCell>
-                    <TableCell align="right" sx={headSx}>Time (d)</TableCell>
+                    <TableCell align="right" sx={headSx}>Additional Cost (MB)</TableCell>
+                    <TableCell align="right" sx={headSx}>Additional Time (d)</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -474,8 +487,8 @@ export function ExecutionViz() {
                             onClick={p.overdue ? () => openIssues(`${p.code} · Overdue`, [...riskTypes], "overdue", p.code) : undefined}
                           />
                         </TableCell>
-                        <TableCell align="right" sx={{ ...cellSx, fontWeight: 700, whiteSpace: "nowrap" }}>{fmtMB(p.costMB)}</TableCell>
-                        <TableCell align="right" sx={{ ...cellSx, color: "text.secondary", whiteSpace: "nowrap" }}>{p.days}</TableCell>
+                        <TableCell align="right" sx={{ ...cellSx, fontWeight: 700, whiteSpace: "nowrap" }}>{fmtMB(p.costMB)} <PctOf v={p.costPct} /></TableCell>
+                        <TableCell align="right" sx={{ ...cellSx, color: "text.secondary", whiteSpace: "nowrap" }}>{p.days} <PctOf v={p.timePct} /></TableCell>
                       </TableRow>
                     );
                   })}
@@ -600,14 +613,22 @@ export function ExecutionViz() {
           <VCard
             title="Punchlist · Pivot by Project*"
             count={pActive.length}
-            hint="สรุป Punchlist ทุกโครงการ (Cat A / B / C แสดง ผ่าน/ทั้งหมด) · เรียงจากโครงการที่เหลือ Cat A มากสุด · คลิกตัวเลขเพื่อดูรายการ"
+            hint="สรุป Punchlist ทุกโครงการ (Cat A / B / C แสดง Closed / ทั้งหมด) · เรียงจากโครงการที่เหลือ Cat A มากสุด · คลิกตัวเลขเพื่อดูรายการ"
             action={
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <PillTabs
+                label="Punch discipline"
+                value={punchDisc}
+                onChange={setPunchDisc}
+                items={[{ value: "ALL", label: "All" }, ...INSPECTION_DISCS.map((d) => ({ value: d, label: d }))]}
+              />
               <PillTabs
                 label="Punch view"
                 value={punchMode}
                 onChange={setPunchMode}
                 items={[{ value: "pivot", label: "By Project" }, { value: "category", label: "By Category" }, { value: "trend", label: "vs Progress" }]}
               />
+              </Stack>
             }
           >
             {punchMode === "pivot" ? (
@@ -620,9 +641,8 @@ export function ExecutionViz() {
                       <TableCell align="center" sx={headSx}>Cat B</TableCell>
                       <TableCell align="center" sx={headSx}>Cat C</TableCell>
                       <TableCell align="center" sx={headSx}>Found</TableCell>
-                      <TableCell align="center" sx={headSx}>Passed</TableCell>
-                      <TableCell align="center" sx={headSx}>Open</TableCell>
-                      <TableCell align="center" sx={headSx}>Pass Rate</TableCell>
+                      <TableCell align="center" sx={headSx}>Closed</TableCell>
+                      <TableCell align="center" sx={headSx}>Close %</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -645,35 +665,31 @@ export function ExecutionViz() {
                               <TableCell key={cat} align="center" sx={cellSx}>
                                 <CountButton
                                   v={total[cat].total}
-                                  text={`${total[cat].passed}/${total[cat].total}`}
+                                  text={`${total[cat].closed}/${total[cat].total}`}
                                   tone={cat === "A" && total[cat].open > 0 ? "error" : undefined}
-                                  onClick={() => openPunch(`${p.code} · Cat ${cat}`, p.code, cat)}
+                                  onClick={() => openPunch(`${p.code} · ${pTitle}Cat ${cat}`, p.code, cat)}
                                 />
                               </TableCell>
                             ))}
-                            <TableCell align="center" sx={cellSx}><CountButton v={total.total} onClick={() => openPunch(`${p.code} · Punchlist`, p.code)} /></TableCell>
+                            <TableCell align="center" sx={cellSx}><CountButton v={total.total} onClick={() => openPunch(`${p.code} · ${pTitle}Punchlist`, p.code)} /></TableCell>
                             <TableCell align="center" sx={{ ...cellSx, color: "success.dark", fontWeight: 600 }}>
-                              <CountButton v={total.passed} onClick={() => openPunch(`${p.code} · Passed`, p.code, undefined, true)} />
+                              <CountButton v={total.closed} onClick={() => openPunch(`${p.code} · ${pTitle}Closed`, p.code, undefined, true)} />
                             </TableCell>
-                            <TableCell align="center" sx={cellSx}>
-                              <CountButton v={total.open} tone={total.A.open ? "error" : undefined} onClick={() => openPunch(`${p.code} · Open`, p.code, undefined, false)} />
-                            </TableCell>
-                            <TableCell align="center" sx={cellSx}><GreenPctBar pct={total.passPct ?? 0} /></TableCell>
+                            <TableCell align="center" sx={cellSx}><GreenPctBar pct={total.closePct ?? 0} /></TableCell>
                           </>
                         ) : (
-                          <TableCell colSpan={7} align="center" sx={{ ...cellSx, color: "text.secondary" }}>ยังไม่เริ่ม Punch walk</TableCell>
+                          <TableCell colSpan={6} align="center" sx={{ ...cellSx, color: "text.secondary" }}>{pDisc ? `ไม่มีรายการ ${pDisc}` : "ยังไม่เริ่ม Punch walk"}</TableCell>
                         )}
                       </TableRow>
                     ))}
                     <TableRow sx={{ bgcolor: "grey.100", "& td": { fontWeight: 700 } }}>
                       <TableCell sx={cellSx}>Total</TableCell>
                       {PUNCH_CATS.map((cat) => (
-                        <TableCell key={cat} align="center" sx={cellSx}>{pSummary[cat].passed}/{pSummary[cat].total}</TableCell>
+                        <TableCell key={cat} align="center" sx={cellSx}>{pSummary[cat].closed}/{pSummary[cat].total}</TableCell>
                       ))}
                       <TableCell align="center" sx={cellSx}>{pSummary.total}</TableCell>
-                      <TableCell align="center" sx={cellSx}>{pSummary.passed}</TableCell>
-                      <TableCell align="center" sx={cellSx}>{pSummary.open}</TableCell>
-                      <TableCell align="center" sx={cellSx}><GreenPctBar pct={pSummary.passPct ?? 0} /></TableCell>
+                      <TableCell align="center" sx={cellSx}>{pSummary.closed}</TableCell>
+                      <TableCell align="center" sx={cellSx}><GreenPctBar pct={pSummary.closePct ?? 0} /></TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
@@ -685,9 +701,9 @@ export function ExecutionViz() {
                     <TableRow>
                       <TableCell sx={headSx}>Punchlist Type</TableCell>
                       <TableCell align="center" sx={headSx}>Found</TableCell>
-                      <TableCell align="center" sx={headSx}>Passed</TableCell>
+                      <TableCell align="center" sx={headSx}>Closed</TableCell>
                       <TableCell align="center" sx={headSx}>Open</TableCell>
-                      <TableCell align="center" sx={headSx}>Pass Rate</TableCell>
+                      <TableCell align="center" sx={headSx}>Close %</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -701,19 +717,19 @@ export function ExecutionViz() {
                               <span>{PUNCH_META[cat].name}</span>
                             </Stack>
                           </TableCell>
-                          <TableCell align="center" sx={cellSx}><CountButton v={c.total} onClick={() => openPunch(`Cat ${cat}`, undefined, cat)} /></TableCell>
-                          <TableCell align="center" sx={{ ...cellSx, color: "success.dark", fontWeight: 600 }}><CountButton v={c.passed} onClick={() => openPunch(`Cat ${cat} · Passed`, undefined, cat, true)} /></TableCell>
-                          <TableCell align="center" sx={cellSx}><CountButton v={c.open} tone={cat === "A" && c.open ? "error" : undefined} onClick={() => openPunch(`Cat ${cat} · Open`, undefined, cat, false)} /></TableCell>
-                          <TableCell align="center" sx={cellSx}><GreenPctBar pct={c.total ? c.passed / c.total : 0} /></TableCell>
+                          <TableCell align="center" sx={cellSx}><CountButton v={c.total} onClick={() => openPunch(`${pTitle}Cat ${cat}`, undefined, cat)} /></TableCell>
+                          <TableCell align="center" sx={{ ...cellSx, color: "success.dark", fontWeight: 600 }}><CountButton v={c.closed} onClick={() => openPunch(`${pTitle}Cat ${cat} · Closed`, undefined, cat, true)} /></TableCell>
+                          <TableCell align="center" sx={cellSx}><CountButton v={c.open} tone={cat === "A" && c.open ? "error" : undefined} onClick={() => openPunch(`${pTitle}Cat ${cat} · Open`, undefined, cat, false)} /></TableCell>
+                          <TableCell align="center" sx={cellSx}><GreenPctBar pct={c.total ? c.closed / c.total : 0} /></TableCell>
                         </TableRow>
                       );
                     })}
                     <TableRow sx={{ bgcolor: "grey.100", "& td": { fontWeight: 700 } }}>
                       <TableCell sx={cellSx}>Total</TableCell>
                       <TableCell align="center" sx={cellSx}>{pSummary.total}</TableCell>
-                      <TableCell align="center" sx={cellSx}>{pSummary.passed}</TableCell>
+                      <TableCell align="center" sx={cellSx}>{pSummary.closed}</TableCell>
                       <TableCell align="center" sx={cellSx}>{pSummary.open}</TableCell>
-                      <TableCell align="center" sx={cellSx}><GreenPctBar pct={pSummary.passPct ?? 0} /></TableCell>
+                      <TableCell align="center" sx={cellSx}><GreenPctBar pct={pSummary.closePct ?? 0} /></TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>

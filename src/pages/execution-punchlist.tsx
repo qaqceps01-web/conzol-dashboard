@@ -1,4 +1,4 @@
-// Execution · Punchlist: A / B / C counts, how many have passed inspection, and how each project compares.
+// Execution · Punchlist: A / B / C counts, how many have closed inspection, and how each project compares.
 // Numbers come from metrics.ts (punchRows, punchPortfolioSummary, punchWhere); MOCK until a punch register connects.
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import Box from "@mui/material/Box";
@@ -40,9 +40,9 @@ const CAT_META: Record<PunchCat, { label: string; desc: string; color: string; b
   C: { label: "Cat C", desc: "จุดเล็กน้อย ปิดหลังส่งมอบได้", color: "grey.500", bg: "grey.100", fg: "text.secondary" },
 };
 
-type Sort = "openA" | "openTotal" | "passPct" | "code";
+type Sort = "openA" | "openTotal" | "closePct" | "code";
 const SORTS: [Sort, string][] = [
-  ["openA", "Most Cat A remaining"], ["openTotal", "Most total remaining"], ["passPct", "Lowest pass %"], ["code", "Project (A–Z)"],
+  ["openA", "Most Cat A remaining"], ["openTotal", "Most total remaining"], ["closePct", "Lowest pass %"], ["code", "Project (A–Z)"],
 ];
 
 function PunchListDialog({ open, onClose, title, rows }: { open: boolean; onClose: () => void; title: string; rows: PunchItem[] }) {
@@ -74,8 +74,8 @@ function PunchListDialog({ open, onClose, title, rows }: { open: boolean; onClos
                 </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(p.raisedDate)}</TableCell>
                 <TableCell>
-                  <Box component="span" sx={{ fontWeight: 700, fontSize: 12, color: p.passed ? "success.dark" : "warning.dark" }}>
-                    {p.passed ? "Passed" : "Open"}
+                  <Box component="span" sx={{ fontWeight: 700, fontSize: 12, color: p.closed ? "success.dark" : "warning.dark" }}>
+                    {p.closed ? "Passed" : "Open"}
                   </Box>
                 </TableCell>
               </TableRow>
@@ -101,14 +101,14 @@ export function PunchlistSection() {
     const by: Record<Sort, (a: (typeof act)[number], b: (typeof act)[number]) => number> = {
       openA: (a, b) => b.total.A.open - a.total.A.open || b.total.open - a.total.open,
       openTotal: (a, b) => b.total.open - a.total.open || b.total.A.open - a.total.A.open,
-      passPct: (a, b) => (a.total.passPct ?? 1) - (b.total.passPct ?? 1),
+      closePct: (a, b) => (a.total.closePct ?? 1) - (b.total.closePct ?? 1),
       code: () => 0,
     };
     return { active: [...act].sort((a, b) => by[sort](a, b) || a.project.code.localeCompare(b.project.code)), notStarted: none };
   }, [codes, sort]);
 
-  const openDrill = (title: string, q: { codes?: readonly string[]; discipline?: InspectionDisc; category?: PunchCat; passed?: boolean }) =>
-    setDrill({ title, rows: punchWhere({ codes: q.codes ?? codes, discipline: q.discipline, category: q.category, passed: q.passed }) });
+  const openDrill = (title: string, q: { codes?: readonly string[]; discipline?: InspectionDisc; category?: PunchCat; closed?: boolean }) =>
+    setDrill({ title, rows: punchWhere({ codes: q.codes ?? codes, discipline: q.discipline, category: q.category, closed: q.closed }) });
 
   const openBars = [...active].filter((r) => r.total.open > 0).sort((a, b) => b.total.open - a.total.open || b.total.A.open - a.total.A.open);
   const openMax = Math.max(1, ...openBars.map((r) => r.total.open));
@@ -117,28 +117,28 @@ export function PunchlistSection() {
     <>
       <TableCell align="center" sx={{ ...bodySx, borderLeft: 1, borderColor: "divider" }}>
         {c.total ? (
-          <CountButton v={c.total} text={`${c.passed}/${c.total}`} onClick={() => openDrill(`${label} · ${CAT_META[cat].label}`, { codes: [code], discipline: disc2, category: cat })} />
+          <CountButton v={c.total} text={`${c.closed}/${c.total}`} onClick={() => openDrill(`${label} · ${CAT_META[cat].label}`, { codes: [code], discipline: disc2, category: cat })} />
         ) : <Typography component="span" sx={{ color: "text.disabled", fontSize: 13 }}>–</Typography>}
       </TableCell>
       <TableCell align="center" sx={bodySx}>
         <CountButton
           v={c.open}
           tone={cat === "A" && c.open > 0 ? "error" : undefined}
-          onClick={() => openDrill(`${label} · ${CAT_META[cat].label} remaining`, { codes: [code], discipline: disc2, category: cat, passed: false })}
+          onClick={() => openDrill(`${label} · ${CAT_META[cat].label} remaining`, { codes: [code], discipline: disc2, category: cat, closed: false })}
         />
       </TableCell>
     </>
   );
 
   const progressCell = (l: PunchLine, code: string, disc2: InspectionDisc | undefined, label: string) => {
-    const pct = l.passPct == null ? 0 : Math.round(l.passPct * 100);
+    const pct = l.closePct == null ? 0 : Math.round(l.closePct * 100);
     return (
       <TableCell sx={{ ...bodySx, borderLeft: 1, borderColor: "divider", minWidth: 140 }}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Box sx={{ flex: 1, height: 8, borderRadius: 1, bgcolor: "grey.200", overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: `${pct}%`, bgcolor: pct >= 85 ? "success.main" : pct >= 50 ? "primary.main" : "warning.main" }} />
           </Box>
-          <CountButton v={l.total} text={`${l.passed}/${l.total} (${pct}%)`} onClick={() => openDrill(`${label} · Punchlist`, { codes: [code], discipline: disc2 })} />
+          <CountButton v={l.total} text={`${l.closed}/${l.total} (${pct}%)`} onClick={() => openDrill(`${label} · Punchlist`, { codes: [code], discipline: disc2 })} />
         </Stack>
       </TableCell>
     );
@@ -170,7 +170,7 @@ export function PunchlistSection() {
                 {PUNCH_CATS.map((cat) => {
                   const c = summary[cat];
                   const m = CAT_META[cat];
-                  const pct = c.total ? Math.round((c.passed / c.total) * 100) : 0;
+                  const pct = c.total ? Math.round((c.closed / c.total) * 100) : 0;
                   return (
                     <Box key={cat}>
                       <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 0.5 }}>
@@ -180,7 +180,7 @@ export function PunchlistSection() {
                         </Stack>
                         <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{pct}%</Typography>
                       </Stack>
-                      <Tooltip title={`ผ่านแล้ว ${c.passed} / ${c.total} · เหลือ ${c.open}`}>
+                      <Tooltip title={`ผ่านแล้ว ${c.closed} / ${c.total} · เหลือ ${c.open}`}>
                         <ButtonBase
                           onClick={() => openDrill(`${m.label} · all`, { category: cat })}
                           sx={{ display: "block", width: "100%", height: 10, borderRadius: 1, bgcolor: "grey.200", overflow: "hidden", textAlign: "left" }}
@@ -190,11 +190,11 @@ export function PunchlistSection() {
                       </Tooltip>
                       <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}>
                         <Typography variant="caption" color="text.secondary">
-                          ตรวจผ่านแล้ว <b>{c.passed.toLocaleString()}</b> / {c.total.toLocaleString()} รายการ
+                          ตรวจผ่านแล้ว <b>{c.closed.toLocaleString()}</b> / {c.total.toLocaleString()} รายการ
                         </Typography>
                         <ButtonBase
                           disabled={!c.open}
-                          onClick={() => openDrill(`${m.label} · remaining`, { category: cat, passed: false })}
+                          onClick={() => openDrill(`${m.label} · remaining`, { category: cat, closed: false })}
                           sx={{ fontSize: 11, fontWeight: 700, color: cat === "A" && c.open ? "error.dark" : "primary.main", textDecoration: c.open ? "underline" : "none", textUnderlineOffset: 3 }}
                         >
                           {c.open ? `เหลือ ${c.open.toLocaleString()}` : "ปิดครบแล้ว"}
@@ -218,7 +218,7 @@ export function PunchlistSection() {
                         return (
                           <Tooltip key={cat} title={`${p.code} · ${CAT_META[cat].label} เหลือ ${n}`}>
                             <ButtonBase
-                              onClick={() => openDrill(`${p.code} · ${CAT_META[cat].label} remaining`, { codes: [p.code], category: cat, passed: false })}
+                              onClick={() => openDrill(`${p.code} · ${CAT_META[cat].label} remaining`, { codes: [p.code], category: cat, closed: false })}
                               sx={{ flexGrow: n, flexBasis: 0, minWidth: 2, bgcolor: CAT_META[cat].color, color: "#fff", fontSize: 11, fontWeight: 700, "&:hover": { filter: "brightness(0.9)" } }}
                             >
                               {n / openMax >= 0.08 ? n : ""}

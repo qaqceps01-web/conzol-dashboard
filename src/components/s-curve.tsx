@@ -27,8 +27,8 @@ export function SCurveChart({ h, height = 182 }: { h: ProjectHealth; height?: nu
   const fmt = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(0)}%`);
   const manpower = labels.map((l) => res.get(l)?.manpower ?? null);
   const lines = [
-    { id: "plan", label: "งาน · แผน", data: data.map((d) => d.plan), color: COMPARE_CHART.work, dashed: true, people: false, now: asOf?.plan ?? null },
-    { id: "actual", label: "งาน · จริง", data: data.map((d) => d.actual), color: COMPARE_CHART.work, dashed: false, people: false, now: asOf?.actual ?? null },
+    { id: "plan", label: "S-curve · แผน", data: data.map((d) => d.plan), color: COMPARE_CHART.work, dashed: true, people: false, now: asOf?.plan ?? null },
+    { id: "actual", label: "S-curve · จริง", data: data.map((d) => d.actual), color: COMPARE_CHART.work, dashed: false, people: false, now: asOf?.actual ?? null },
     { id: "spend", label: "Budget · ใช้ไปสะสม *", data: labels.map((l) => res.get(l)?.spend ?? null), color: COMPARE_CHART.spend, dashed: false, people: false, now: asOf ? res.get(fmtMonth(asOf.month))?.spend ?? null : null },
     { id: "manpower", label: "Manpower · คน/วัน *", data: manpower, color: COMPARE_CHART.manpower, dashed: false, people: true, now: asOf ? res.get(fmtMonth(asOf.month))?.manpower ?? null : null },
   ];

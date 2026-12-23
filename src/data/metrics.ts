@@ -188,7 +188,24 @@ export interface ProjectHealth {
   reasons: string[];
 }
 
-const ragD = (spi: number, delay: number): Rag => (spi < 0.88 || delay > 60 ? "red" : spi < 0.95 || delay > 20 ? "amber" : "green");
+/**
+ * One colour rule for every "done vs plan" ratio (owner, Dec 2026): above 80% = green · 60 to 80% = yellow · below 60% = red.
+ * Uses the rounded percent, so the colour always agrees with the number on screen.
+ */
+export const PCT_GREEN = 80;
+export const PCT_YELLOW = 60;
+export const PCT_RULE = `เขียว > ${PCT_GREEN}% · เหลือง ${PCT_YELLOW}–${PCT_GREEN}% · แดง < ${PCT_YELLOW}%`;
+export function pctRag(ratio: number): Rag {
+  const p = Math.round(ratio * 100);
+  return p > PCT_GREEN ? "green" : p >= PCT_YELLOW ? "amber" : "red";
+}
+export const RAG_TONE: Record<Rag, "success" | "warning" | "error"> = { green: "success", amber: "warning", red: "error" };
+const TONE3: Record<Rag, Tone3> = { green: "g", amber: "a", red: "r" };
+/** Days late / cost % above these are printed red in the table. */
+export const DELAY_LIMIT = 20;
+export const COST_LIMIT = 1.5;
+/** MUI palette name for a ratio. */
+export const pctTone = (ratio: number) => RAG_TONE[pctRag(ratio)];
 const ragQ = (score: number): Rag => (score >= 80 ? "green" : score >= 65 ? "amber" : "red");
 const ragC = (pct: number): Rag => (pct < 1.5 ? "green" : pct < 3 ? "amber" : "red");
 
@@ -257,19 +274,19 @@ function buildHealth(p: Project): ProjectHealth {
   const reportCompliance =
     daily.reduce((a, d) => a + d.contractorsReported, 0) / Math.max(1, daily.reduce((a, d) => a + d.contractorsExpected, 0));
   const behindDays = daysBehindPlan(p);
-  const rag = { q: ragQ(qualityScore), c: ragC(costPct), d: ragD(spi, behindDays) };
+  const rag = { q: ragQ(qualityScore), c: ragC(costPct), d: pctRag(spi) };
   // Reasons name the trigger that fired (gap and/or days behind) and the impact, not just a count.
   const reasons: string[] = [];
-  if (rag.d !== "green") {
+  if (rag.d !== "green" || behindDays > DELAY_LIMIT) {
     const gap = plan - actual;
     const parts = [gap > 0.05 ? `${gap.toFixed(1)}% behind plan (${actual.toFixed(0)}% done vs ${plan.toFixed(0)}% planned)` : null, behindDays > 0 ? `${behindDays} days late` : null].filter(Boolean);
     reasons.push(parts.join(" · "));
   }
   if (openNcr + openCar >= 5) {
     const qCost = cost.NCR + cost.CAR;
-    reasons.push(`NCR/CAR ค้าง ${openNcr + openCar}${overdueNcr + overdueCar ? ` (เกินกำหนด ${overdueNcr + overdueCar})` : ""} · กระทบ ${fmtMB(qCost)} MB, ${qualityDelayDays} วัน`);
+    reasons.push(`NCR/CAR ค้าง ${openNcr + openCar}${overdueNcr + overdueCar ? ` (เกินกำหนด ${overdueNcr + overdueCar})` : ""} · Additional Cost ${fmtMB(qCost)} MB, Additional Time ${qualityDelayDays} วัน`);
   }
-  if (rag.c !== "green") reasons.push(`ค่าแก้ไขรวม ${fmtMB(costTotal)} MB (${costPct.toFixed(1)}% ของงบ)`);
+  if (rag.c !== "green") reasons.push(`Additional Cost ${fmtMB(costTotal)} MB (${costPct.toFixed(1)}% ของงบ)`);
   if (docs.overdue >= 5) reasons.push(`เอกสาร ConZol เกินกำหนดตรวจ ${docs.overdue} ฉบับ`);
   const w = { green: 0, amber: 1, red: 2 };
   const focus = Math.min(100, Math.round((w[rag.d] * 18 + w[rag.q] * 14 + w[rag.c] * 12 + docs.overdue * 0.8) * (0.7 + Math.min(1, p.budgetMB / 1500) * 0.6)));
@@ -293,7 +310,7 @@ export function portfolioTotals(list: ProjectHealth[] = HEALTH) {
   const docs = summarizeDocs(DOCS.filter((d) => HEALTH.some((h) => h.project.code === d.projectCode)));
   return {
     projects: HEALTH.length,
-    onTrack: HEALTH.filter((h) => h.rag.d === "green").length,
+    onTrack: HEALTH.filter((h) => h.behindDays === 0).length,
     atRisk: HEALTH.filter((h) => h.rag.d === "red" || h.rag.q === "red" || h.rag.c === "red").length,
     budget, cost, costPct: (cost / budget) * 100, bySource, weightedSpi, docs,
     openNcr: HEALTH.reduce((a, h) => a + h.openNcr, 0),
@@ -338,17 +355,24 @@ export type DrawingDisc = "CE" | "ME" | "EE";
 export const DRAWING_DISCS: DrawingDisc[] = ["CE", "ME", "EE"];
 export const isDrawing = (d: ConzolDoc) => d.docType === "DWG";
 /**
- * Drawings page tones (owner, Dec 2026: green / yellow / red instead of black). Submitted % of the MDL vs plan % today:
- * on or ahead of plan = green · behind by up to DRAWING_AMBER_PTS points = yellow · further behind = red.
+ * Drawings page tones: submitted % ÷ plan % today, coloured by the one rule in pctRag. Nothing planned yet = green.
  */
-export const DRAWING_AMBER_PTS = 10;
 export type Tone3 = "g" | "a" | "r";
 export function drawingTone(submittedPct: number, planPct: number): Tone3 {
-  return submittedPct >= planPct ? "g" : planPct - submittedPct <= DRAWING_AMBER_PTS ? "a" : "r";
+  return planPct > 0 ? TONE3[pctRag(submittedPct / planPct)] : "g";
 }
-/** Key drawing: n = nothing due yet · g = all due sheets submitted · a = at least half · r = less than half. */
+/** Key drawing: n = nothing due yet, else submitted ÷ due sheets by pctRag. */
 export function keyTone(k: KeyDrawing): Tone3 | "n" {
-  return !k.due ? (k.submitted ? "g" : "n") : k.submitted >= k.due ? "g" : k.submitted >= k.due / 2 ? "a" : "r";
+  return !k.due ? (k.submitted ? "g" : "n") : TONE3[pctRag(k.submitted / k.due)];
+}
+/** Key drawings of one discipline together: submitted / due sheets, same tone rule as one key drawing. `behind` = the
+ *  drawings that still miss due sheets. Sheets sent ahead of plan on one drawing never hide a gap on another. */
+export function keyGroup(scope: ProjectScope, disc: Discipline) {
+  const keys = KEY_DRAWINGS.filter((k) => inProjectScope(scope, k.projectCode) && k.discipline === disc);
+  const due = keys.reduce((a, k) => a + k.due, 0);
+  const submitted = keys.reduce((a, k) => a + Math.min(k.submitted, k.due), 0);
+  const tone: Tone3 | "n" = !due ? "n" : TONE3[pctRag(submitted / due)];
+  return { due, submitted, tone, behind: keys.filter((k) => k.submitted < k.due) };
 }
 /** Drawing submitted but not approved (A / B) by its due date (owner's definition for the Drawings page). */
 export function isOverdueDrawing(d: ConzolDoc) {
@@ -360,11 +384,15 @@ export const isLateDrawing = (d: ConzolDoc) => isDrawing(d) && !d.submitDate && 
 export type ProjectScope = string | readonly string[] | undefined;
 const inProjectScope = (scope: ProjectScope, code: string) => !scope || (typeof scope === "string" ? scope === code : scope.includes(code));
 
-export function drawings(scope?: ProjectScope, disc?: Discipline) {
-  return DOCS.filter((d) => isDrawing(d) && inProjectScope(scope, d.projectCode) && (!disc || d.discipline === disc));
+/** One discipline, several together (DRAWING_DISCS = CE + ME + EE), or undefined for all. */
+export type DiscScope = Discipline | readonly Discipline[] | undefined;
+export const inDiscScope = (scope: DiscScope, disc: Discipline) => !scope || (typeof scope === "string" ? scope === disc : scope.includes(disc));
+
+export function drawings(scope?: ProjectScope, disc?: DiscScope) {
+  return DOCS.filter((d) => isDrawing(d) && inProjectScope(scope, d.projectCode) && inDiscScope(disc, d.discipline));
 }
 
-export function drawingStats(scope?: ProjectScope, disc?: Discipline) {
+export function drawingStats(scope?: ProjectScope, disc?: DiscScope) {
   const dw = drawings(scope, disc);
   const due = dw.filter((d) => d.planDate && d.planDate <= AS_OF);
   const submitted = dw.filter((d) => d.submitDate);
@@ -387,7 +415,7 @@ export function drawingStats(scope?: ProjectScope, disc?: Discipline) {
 }
 
 /** Cumulative % of the MDL: plan coverage, planned vs submitted vs IFC, month by month (12 back, 3 ahead). */
-export function drawingTrend(scope?: ProjectScope, disc?: Discipline) {
+export function drawingTrend(scope?: ProjectScope, disc?: DiscScope) {
   const allDw = drawings(scope, disc);
   const dw = allDw.filter((d) => d.planDate);
   const n = Math.max(1, dw.length);
@@ -424,24 +452,22 @@ export function sCurve(p: Project): SCurvePoint[] {
 }
 
 // ---------- Priority level (VP donut + project list) ----------
-// Two impacts, never summed into one number: days behind plan and cost of
-// NCR/CAR/FCR/DCR/ECN/VO + rework (% of budget). Limits = the existing amber thresholds of Delivery and Cost.
-export const DELAY_LIMIT = 20;
-export const COST_LIMIT = 1.5;
+// Priority = progress ÷ plan by pctRag (owner, Dec 2026; it replaced the "days late + cost" rule).
+// DELAY_LIMIT and COST_LIMIT only mark a late or costly number red in the table; they do not set the priority.
 export type Level = "high" | "medium" | "low";
 export const LEVEL_LABEL: Record<Level, string> = { high: "High", medium: "Medium", low: "Low" };
 export const isLate = (h: ProjectHealth) => h.behindDays > DELAY_LIMIT;
 export const isCostly = (h: ProjectHealth) => h.costPct > COST_LIMIT;
 /** Colour rule in words, with the numbers (owner asked what makes a project green / yellow / red). */
 export const LEVEL_RULE: Record<Level, string> = {
-  high: `ช้าเกิน ${DELAY_LIMIT} วัน และ เสียเงินเกิน ${COST_LIMIT}% ของงบ (เกินทั้งสองเกณฑ์)`,
-  medium: `ช้าเกิน ${DELAY_LIMIT} วัน หรือ เสียเงินเกิน ${COST_LIMIT}% ของงบ (เกินอย่างใดอย่างหนึ่ง)`,
-  low: `ช้าไม่เกิน ${DELAY_LIMIT} วัน และ เสียเงินไม่เกิน ${COST_LIMIT}% ของงบ`,
+  high: `ทำได้ต่ำกว่า ${PCT_YELLOW}% ของแผน`,
+  medium: `ทำได้ ${PCT_YELLOW}–${PCT_GREEN}% ของแผน`,
+  low: `ทำได้มากกว่า ${PCT_GREEN}% ของแผน`,
 };
 export const LEVEL_COLOUR_TH: Record<Level, string> = { high: "แดง", medium: "เหลือง", low: "เขียว" };
-/** High = both limits exceeded · Medium = one · Low = none. */
+/** High = red · Medium = yellow · Low = green. */
 export function levelOf(h: ProjectHealth): Level {
-  return isLate(h) && isCostly(h) ? "high" : isLate(h) || isCostly(h) ? "medium" : "low";
+  return ({ red: "high", amber: "medium", green: "low" } as const)[pctRag(h.spi)];
 }
 
 // ---------- Rework (separate DB) by scope ----------
@@ -629,6 +655,21 @@ export function rfiVsProgress(code: string, months = 8) {
   });
 }
 
+/**
+ * Additional Cost / Additional Time from the documents (NCR, CAR, FCR, DCR, ECN, VO), relative to the project itself
+ * (owner, Dec 2026: the risk matrix reads in %): cost ÷ budget, days ÷ planned duration (start → handover).
+ */
+export const additionalPct = (p: Project, costMB: number, days: number) => ({
+  costPct: (costMB / p.budgetMB) * 100,
+  timePct: (days / Math.max(1, daysBetween(p.start, p.finish))) * 100,
+});
+/** Project size by budget (MB), owner Dec 2026: S up to 100 · M up to 500 · L above 500. */
+export type ProjectSize = "S" | "M" | "L";
+export const PROJECT_SIZES: { size: ProjectSize; label: string }[] = [
+  { size: "S", label: "S ≤ 100 MB" }, { size: "M", label: "M 100–500 MB" }, { size: "L", label: "L > 500 MB" },
+];
+export const projectSize = (budgetMB: number): ProjectSize => (budgetMB <= 100 ? "S" : budgetMB <= 500 ? "M" : "L");
+
 /** Cost split for the VP table: quality (NCR+CAR) · change (FCR+DCR+ECN+VO) · rework, each in MB and % of budget. */
 export function costSplit(h: ProjectHealth) {
   const q = h.cost.NCR + h.cost.CAR;
@@ -645,16 +686,16 @@ const addDaysIso = (s: string, n: number) => {
 };
 
 // ---------- Punchlist (MOCK until a punch register is connected) ----------
-/** Passed ÷ total per category A/B/C for one project (empty list = punch walk not started). */
+/** Closed ÷ total per category A/B/C for one project (empty list = punch walk not started). */
 export function punchStats(code: string) {
-  const items = PUNCH.filter((p) => p.projectCode === code);
+  const items = punchWhere({ codes: [code] }); // CE / ME / EE only, so Overview and Execution agree
   return {
     total: items.length,
-    passed: items.filter((p) => p.passed).length,
+    closed: items.filter((p) => p.closed).length,
     byCat: PUNCH_CATS.map((cat) => {
       const c = items.filter((p) => p.category === cat);
-      return { cat, total: c.length, passed: c.filter((p) => p.passed).length };
-    }) as { cat: PunchCat; total: number; passed: number }[],
+      return { cat, total: c.length, closed: c.filter((p) => p.closed).length };
+    }) as { cat: PunchCat; total: number; closed: number }[],
   };
 }
 
@@ -909,25 +950,29 @@ export function changeRows(codes: readonly string[], disc?: InspectionDisc) {
 
 // ---------- Execution · Punchlist: A / B / C by project and discipline ----------
 // Source: MOCK until site punch walk / commissioning register is connected.
-export interface PunchCatCount { total: number; passed: number; open: number }
-export interface PunchLine { A: PunchCatCount; B: PunchCatCount; C: PunchCatCount; total: number; passed: number; open: number; passPct: number | null }
+export interface PunchCatCount { total: number; closed: number; open: number }
+export interface PunchLine { A: PunchCatCount; B: PunchCatCount; C: PunchCatCount; total: number; closed: number; open: number; closePct: number | null }
 function punchLine(items: readonly PunchItem[]): PunchLine {
   const cat = (c: PunchCat): PunchCatCount => {
     const m = items.filter((x) => x.category === c);
-    const passed = m.filter((x) => x.passed).length;
-    return { total: m.length, passed, open: m.length - passed };
+    const closed = m.filter((x) => x.closed).length;
+    return { total: m.length, closed, open: m.length - closed };
   };
   const A = cat("A"), B = cat("B"), C = cat("C");
   const total = A.total + B.total + C.total;
-  const passed = A.passed + B.passed + C.passed;
-  return { A, B, C, total, passed, open: total - passed, passPct: total ? passed / total : null };
+  const closed = A.closed + B.closed + C.closed;
+  return { A, B, C, total, closed, open: total - closed, closePct: total ? closed / total : null };
 }
-export function punchWhere(q: { codes?: readonly string[]; discipline?: InspectionDisc; category?: PunchCat; passed?: boolean } = {}): PunchItem[] {
+export type PunchStatus = "Open" | "Closed";
+export const punchStatus = (p: PunchItem): PunchStatus => (p.closed ? "Closed" : "Open");
+/** Days past the required complete date (0 = closed or not due yet). */
+export const punchOverdueDays = (p: PunchItem) => (p.closed ? 0 : Math.max(0, daysBetween(p.dueDate, AS_OF)));
+export function punchWhere(q: { codes?: readonly string[]; discipline?: InspectionDisc; category?: PunchCat; closed?: boolean } = {}): PunchItem[] {
   return PUNCH.filter((p) =>
     (!q.codes || q.codes.includes(p.projectCode)) &&
     (!q.discipline ? (p.discipline === "CE" || p.discipline === "ME" || p.discipline === "EE") : p.discipline === q.discipline) &&
     (!q.category || p.category === q.category) &&
-    (q.passed === undefined || p.passed === q.passed),
+    (q.closed === undefined || p.closed === q.closed),
   );
 }
 export function punchRows(codes: readonly string[], disc?: InspectionDisc) {

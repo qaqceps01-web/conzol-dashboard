@@ -41,7 +41,7 @@ const behind = (v: number) => (v === 0 ? "On plan" : v > 0 ? `${v}% ahead of pla
 export function CompareButton({ on, disabled, onClick }: { on: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <Button variant={on ? "outlined" : "contained"} aria-pressed={on} disabled={disabled} onClick={onClick} startIcon={on ? <CloseRoundedIcon /> : <TimelineRoundedIcon />} sx={{ fontWeight: 700, px: 2 }}>
-      {on ? "ปิดการเทียบ" : "เทียบ S-Curve งาน กับ Progress RFI"}
+      {on ? "ปิดการเทียบ" : "เทียบ S-curve กับ Progress RFI"}
     </Button>
   );
 }
@@ -72,8 +72,8 @@ export function ProgressCompare({ codes }: { codes: string[] }) {
   const lines: { id: string; label: string; color: string; dashed: boolean; now: number | null; data: (number | null)[]; people?: boolean }[] = [
     { id: "docs-plan", label: "RFI · แผน", color: COMPARE_CHART.docs, dashed: true, now: now.docs.plan, data: data.map((b) => b.docs.plan) },
     { id: "docs-actual", label: "RFI · ส่งจริง", color: COMPARE_CHART.docs, dashed: false, now: now.docs.actual, data: data.map((b) => b.docs.actual) },
-    { id: "work-plan", label: "งาน · แผน", color: COMPARE_CHART.work, dashed: true, now: now.work.plan, data: data.map((b) => b.work.plan) },
-    { id: "work-actual", label: "งาน · จริง", color: COMPARE_CHART.work, dashed: false, now: now.work.actual, data: data.map((b) => b.work.actual) },
+    { id: "work-plan", label: "S-curve · แผน", color: COMPARE_CHART.work, dashed: true, now: now.work.plan, data: data.map((b) => b.work.plan) },
+    { id: "work-actual", label: "S-curve · จริง", color: COMPARE_CHART.work, dashed: false, now: now.work.actual, data: data.map((b) => b.work.actual) },
     { id: "spend", label: "Budget · ใช้ไปสะสม (% ของงบ) *", color: COMPARE_CHART.spend, dashed: false, now: now.spend, data: data.map((b) => b.spend), people: false },
     { id: "manpower", label: "Manpower · คน/วัน *", color: COMPARE_CHART.manpower, dashed: false, now: now.manpower, data: data.map((b) => b.manpower), people: true },
   ];
@@ -100,7 +100,7 @@ export function ProgressCompare({ codes }: { codes: string[] }) {
     );
   const delta = (v: number | null) => <Box component="span" sx={{ fontWeight: 700, color: gapColor(v) }}>{signed(v)}</Box>;
   const rows: { group: string; color?: string; items: { label: string; cell: (b: CompareBucket) => React.ReactNode }[] }[] = [
-    { group: "งาน", color: COMPARE_CHART.work, items: [
+    { group: "S-curve", color: COMPARE_CHART.work, items: [
       { label: "แผน", cell: (b) => pct(b.work.plan) },
       { label: "จริง", cell: (b) => pct(b.work.actual) },
       { label: "Diff (จริง − แผน)", cell: (b) => delta(gap(b.work.actual, b.work.plan)) },
@@ -119,7 +119,7 @@ export function ProgressCompare({ codes }: { codes: string[] }) {
       <Stack direction="row" spacing={2} useFlexGap alignItems="center" justifyContent="space-between" sx={{ flexWrap: "wrap", mb: 1 }}>
         <Stack direction="row" spacing={3} useFlexGap sx={{ flexWrap: "wrap" }}>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>ณ วันนี้</Typography>
-          <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.work }}>งาน {pct(now.work.actual)}</Box> · {behind(workGap)}</Typography>
+          <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.work }}>S-curve {pct(now.work.actual)}</Box> · {behind(workGap)}</Typography>
           <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.docs }}>RFI {pct(now.docs.actual)}</Box> · {behind(docGap)}</Typography>
           <Typography variant="body2"><Box component="b" sx={{ color: COMPARE_CHART.spend }}>Budget ใช้ไป {pct(now.spend)}</Box> · Manpower {now.manpower?.toLocaleString() ?? "—"} คน/วัน *</Typography>
         </Stack>

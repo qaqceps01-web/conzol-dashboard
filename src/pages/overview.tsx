@@ -13,7 +13,6 @@ import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
@@ -38,11 +37,12 @@ import { CountPill, DeltaPill, PillTabs, PlanMeter, VCard, RADIUS } from "@/comp
 import {
   COST_LIMIT, DELAY_LIMIT, DRAWING_DISCS, LEVEL_COLOUR_TH, LEVEL_LABEL, LEVEL_RULE, controlStats, costSplit, docsOf, drawingStats, fmtDate, fmtMB,
   PLAN_SCOPE_LABEL, inPlanScope, planScopeCounts, type PlanScope,
-  isCostly, isItp, isLate, isLateDrawing, isRfi, issueCounts, issueStateFilter, issuesWhere, levelOf, punchStats, summarizeDocs,
-  type DocBucket, type IssueState, type Level, type ProjectHealth, type Rag,
+  PCT_RULE, RAG_TONE, pctTone, isCostly, isItp, isLate, isLateDrawing, isRfi, issueCounts, issueStateFilter, issuesWhere, levelOf, punchStats, punchWhere, summarizeDocs,
+  type DocBucket, type IssueState, type Level, type ProjectHealth,
 } from "@/data/metrics";
+import { PunchDialog } from "@/components/punch-dialog";
 import { CountButton, PctText } from "@/components/matrix";
-import { AS_OF, BUDGET_NOTE, PLAN_NOTE, PUNCH } from "@/data/seed";
+import { AS_OF, BUDGET_NOTE, PLAN_NOTE } from "@/data/seed";
 import { CHANGE_TYPES, DISCIPLINES, DISCIPLINE_NAME, type ConzolDoc, type Discipline, type Issue, type IssueType, type PunchCat } from "@/data/types";
 
 type LevelFilter = Level | "all";
@@ -54,7 +54,6 @@ const LEVEL_META: Record<Level, { bg: string; fg: string; color: string; rule: s
   low: { bg: "success.light", fg: "success.dark", color: "success.main", rule: LEVEL_RULE.low },
 };
 const LEVELS: Level[] = ["high", "medium", "low"];
-const RAG_TONE: Record<Rag, "success" | "warning" | "error"> = { green: "success", amber: "warning", red: "error" };
 
 /** Priority = dot + label in the status colour (no icon, no pill). */
 function LevelPill({ level }: { level: Level }) {
@@ -116,52 +115,11 @@ function problemsOf(h: ProjectHealth) {
   ].filter((p) => p.mb > 0).sort((a, b) => b.mb - a.mb);
 }
 
-/** Punch items of one project (and optionally one category) in a dialog: the drill-down of the Punchlist column. */
-function PunchDialog({ q, onClose }: { q: { code: string; cat?: PunchCat } | null; onClose: () => void }) {
-  const rows = q ? PUNCH.filter((p) => p.projectCode === q.code && (!q.cat || p.category === q.cat)) : [];
-  const head = { fontSize: 9, fontWeight: 600, color: "text.secondary", bgcolor: "grey.50" } as const;
-  return (
-    <Dialog open={!!q} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Box sx={{ flex: 1 }}>
-          {q?.code} · Punchlist{q?.cat ? ` · Cat ${q.cat}` : ""}
-          <Typography variant="body2" color="text.secondary" component="div">ผ่านแล้ว {rows.filter((r) => r.passed).length}/{rows.length} · ข้อมูลตัวอย่าง (ยังไม่เชื่อมแหล่งข้อมูล Punchlist)</Typography>
-        </Box>
-        <IconButton onClick={onClose} aria-label="Close"><CloseRoundedIcon /></IconButton>
-      </DialogTitle>
-      <DialogContent dividers sx={{ p: 0 }}>
-        <TableContainer sx={{ maxHeight: 336 }}>
-          <Table size="small" stickyHeader>
-            <TableHead>
-              <TableRow>
-                {["Item", "Cat", "Discipline", "Raised", "Status"].map((c) => <TableCell key={c} sx={head}>{c}</TableCell>)}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell sx={{ fontFamily: "monospace", fontSize: 9 }}>{p.id}</TableCell>
-                  <TableCell>{p.category}</TableCell>
-                  <TableCell>{p.discipline}</TableCell>
-                  <TableCell>{fmtDate(p.raisedDate)}</TableCell>
-                  <TableCell>
-                    <Box component="span" sx={{ color: p.passed ? "success.dark" : "warning.dark", fontSize: 9, fontWeight: 600 }}>{p.passed ? "Passed" : "Open"}</Box>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // ───────────────────────────── Project register ─────────────────────────────
 type SortKey = "budget" | "lost" | "delay" | "progress" | "overdue" | "focus" | "name";
 const SORTS: [SortKey, string][] = [
   ["budget", "Budget (high → low)"],
-  ["lost", "Money lost (% of budget)"],
+  ["lost", "Additional Cost (% of budget)"],
   ["delay", "Most delayed"],
   ["progress", "Furthest behind plan"],
   ["overdue", "Most overdue"],
@@ -220,7 +178,7 @@ function OwnerCounts({ rows, list, label, onOpen }: {
   );
 }
 
-/** NCR + CAR impact per owner: money (MB) and days lost. */
+/** NCR + CAR per owner: Additional Cost (MB) and Additional Time (days). */
 function OwnerImpact({ rows, list, onOpen }: { rows: typeof OWNER_ROWS; list: Issue[]; onOpen: (owner: string, rows: Issue[]) => void }) {
   return (
     <Box>
@@ -246,12 +204,12 @@ function OwnerImpact({ rows, list, onOpen }: { rows: typeof OWNER_ROWS; list: Is
 /** ITP approval per discipline: "CE 3/5", number coloured by threshold. */
 function ItpRow({ d, ok, total, onClick }: { d: Discipline; ok: number; total: number; onClick: () => void }) {
   const r = total ? ok / total : 0;
-  const tone = r >= 0.9 ? "success" : r >= 0.6 ? "warning" : "error";
+  const tone = pctTone(r);
   return (
     <Stack className="disc-line" direction="row" spacing={0.75} alignItems="center" sx={ownerLineSx}>
       <Typography sx={ownerLabelSx}>{d}</Typography>
       {total ? (
-        <Tooltip title={`ITP ${d} อนุมัติ ${ok}/${total} (${Math.round(r * 100)}%) · เกณฑ์ ≥90% / ≥60%`}>
+        <Tooltip title={`ITP ${d} อนุมัติ ${ok}/${total} (${Math.round(r * 100)}%) · ${PCT_RULE}`}>
           <ButtonBase
             onClick={(e) => { e.stopPropagation(); onClick(); }}
             sx={{ borderRadius: 1, px: 0.25, fontSize: 12, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", "&:hover": { bgcolor: "grey.100" } }}
@@ -295,19 +253,19 @@ const HEAD_COLS: { label: string; tip: string; align?: "right" }[] = [
   { label: "Progress", tip: `ความคืบหน้างานจริงเทียบแผน · ขีดน้ำเงิน = แผน · ตัวเลขขวา = ส่วนต่าง (จุด) · ${PLAN_NOTE}` },
   { label: "Handover", tip: `Planned handover date (วันจบโครงการ) · ${PLAN_NOTE}`, align: "right" },
   { label: "Delay", tip: `Delay = จำนวนวันที่ล่าช้า ณ วันนี้ (ผลงานวันนี้เท่ากับที่แผนควรทำได้เมื่อกี่วันก่อน · ไม่ใช่การคาดการณ์) · เกิน ${DELAY_LIMIT} วัน = เกินเกณฑ์`, align: "right" },
-  { label: "Drw actual/plan", tip: "แบบที่ส่งแล้ว / แบบที่ถึงกำหนดส่งตาม MDL ณ วันนี้ (ฉบับ) แยก CE / ME / EE · เขียว ≥90% · เหลือง ≥75% · แดง <75% · คลิกเพื่อดูแบบที่ล่าช้า" },
-  { label: "ITP approved", tip: "ITP อนุมัติ ÷ ITP ทั้งหมด แยกสาขา · เขียว ≥90% · เหลือง ≥60% · แดง <60%" },
-  { label: "RFI actual/plan", tip: "RFI ที่ขอตรวจแล้ว ÷ RFI ที่ถึงกำหนดส่งแล้ว ณ วันนี้ · เขียว ≥90% · เหลือง ≥75% · แดง <75% · คลิกดูรายการ" },
+  { label: "Drw actual/plan", tip: `แบบที่ส่งแล้ว / แบบที่ถึงกำหนดส่งตาม MDL ณ วันนี้ (ฉบับ) แยก CE / ME / EE · ${PCT_RULE} · คลิกเพื่อดูแบบที่ล่าช้า` },
+  { label: "ITP approved", tip: `ITP อนุมัติ ÷ ITP ทั้งหมด แยกสาขา · ${PCT_RULE}` },
+  { label: "RFI actual/plan", tip: `RFI ที่ขอตรวจแล้ว ÷ RFI ที่ถึงกำหนดส่งแล้ว ณ วันนี้ · ${PCT_RULE} · คลิกดูรายการ` },
   { label: "RFI approved", tip: "RFI อนุมัติ ÷ RFI ที่ขอตรวจแล้ว · ใต้ตัวเลข = เกินกำหนดตอบ" },
   { label: "NCR", tip: "NCR เปิดค้าง และที่เกินกำหนดปิด · แยกผู้ดูแล CE / ME / EE (ไม่รวม IC / GEN)" },
   { label: "CAR", tip: "CAR เปิดค้าง และที่เกินกำหนดปิด · แยกผู้ดูแล CE / ME / EE (ไม่รวม IC / GEN)" },
-  { label: "Impact", tip: "ผลกระทบของ NCR + CAR แยก CE / ME / EE: ค่าใช้จ่าย (MB) และเวลาที่เสีย (d = วัน)", align: "right" },
+  { label: "Additional Cost\nAdditional Time", tip: "Additional Cost (MB) · Additional Time (d = วัน) จากเอกสาร NCR + CAR แยก CE / ME / EE", align: "right" },
   { label: "FCR", tip: "FCR (Field Change Request) เปิดค้าง และที่เกินกำหนด · แยก CE / ME / EE (ไม่รวม IC / GEN)" },
   { label: "DCR", tip: "DCR (Design Change Request) เปิดค้าง และที่เกินกำหนด · แยก CE / ME / EE (ไม่รวม IC / GEN)" },
   { label: "ECN", tip: "ECN (Engineering Change Notice) เปิดค้าง และที่เกินกำหนด · แยก CE / ME / EE (ไม่รวม IC / GEN)" },
   { label: "VO", tip: "VO (Variation Order) เปิดค้าง และที่เกินกำหนด · แยก CE / ME / EE (ไม่รวม IC / GEN)" },
-  { label: "Impact", tip: "ผลกระทบของ FCR + DCR + ECN + VO แยก CE / ME / EE: ค่าใช้จ่าย (MB) และเวลาที่เสีย (d = วัน)", align: "right" },
-  { label: "A · B · C", tip: "Punchlist ผ่านแล้ว / ทั้งหมด แยกประเภท · A = ต้องปิดก่อน Commissioning · B = ก่อนส่งมอบ · C = งานเล็กน้อย · คลิกดูรายการ · ข้อมูลตัวอย่าง" },
+  { label: "Additional Cost\nAdditional Time", tip: "Additional Cost (MB) · Additional Time (d = วัน) จากเอกสาร FCR + DCR + ECN + VO แยก CE / ME / EE", align: "right" },
+  { label: "A · B · C", tip: "Punchlist ปิดแล้ว (Closed) / ทั้งหมด แยกประเภท · A = ต้องปิดก่อน Commissioning · B = ก่อนส่งมอบ · C = งานเล็กน้อย · คลิกดูรายการ · ข้อมูลตัวอย่าง" },
   { label: "Cost", tip: "ค่าแก้งานจากฐานข้อมูล Rework (MB)", align: "right" },
 ];
 const COLS = 2 + HEAD_COLS.length;
@@ -361,7 +319,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
         <TableCell align="right" sx={{ ...cellSx, fontVariantNumeric: "tabular-nums" }}>
           <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{h.project.budgetMB.toLocaleString()}</Typography>
           {h.costTotal ? (
-            <Tooltip title={`เงินที่เสียไป (NCR · CAR · FCR · DCR · ECN · VO · Rework) ${fmtMB(h.costTotal)} MB = ${h.costPct.toFixed(1)}% ของงบ${isCostly(h) ? ` · เกินเกณฑ์ ${COST_LIMIT}%` : ""}`}>
+            <Tooltip title={`Additional Cost (NCR · CAR · FCR · DCR · ECN · VO · Rework) ${fmtMB(h.costTotal)} MB = ${h.costPct.toFixed(1)}% ของงบ${isCostly(h) ? ` · เกินเกณฑ์ ${COST_LIMIT}%` : ""}`}>
               <Typography component="div" sx={{ fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", color: isCostly(h) ? "error.dark" : "text.secondary" }}>
                 +{fmtMB(h.costTotal)}
                 <Box component="span" sx={{ display: "block", fontWeight: 400 }}>({h.costPct.toFixed(1)}%)</Box>
@@ -396,7 +354,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
           <Stack>
             {DRAWING_DISCS.map((d) => {
               const s = drawingStats(code, d);
-              const tone = s.pctVsPlan >= 0.9 ? "success" : s.pctVsPlan >= 0.75 ? "warning" : "error";
+              const tone = pctTone(s.pctVsPlan);
               const missing = s.due - s.submittedOfDue;
               return (
                 <Stack key={d} className="disc-line" direction="row" spacing={0.75} alignItems="center" sx={ownerLineSx}>
@@ -474,15 +432,15 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
           {ps.total ? (
             <Stack>
               {ps.byCat.map((c) => {
-                const r = c.total ? c.passed / c.total : 1;
-                const tone = r >= 0.9 ? "success" : r >= 0.6 ? "warning" : "error";
+                const r = c.total ? c.closed / c.total : 1;
+                const tone = pctTone(r);
                 return (
                   <Stack key={c.cat} className="disc-line" direction="row" spacing={0.75} alignItems="center" sx={ownerLineSx}>
                     <Typography sx={{ ...ownerLabelSx, width: 13 }}>{c.cat}</Typography>
                     {c.total ? (
-                      <Tooltip title={`Cat ${c.cat} ผ่านแล้ว ${c.passed}/${c.total} (${Math.round(r * 100)}%) · คลิกดูรายการ`}>
+                      <Tooltip title={`Cat ${c.cat} ปิดแล้ว ${c.closed}/${c.total} (${Math.round(r * 100)}%) · คลิกดูรายการ`}>
                         <ButtonBase onClick={(e) => { e.stopPropagation(); setPunch({ code, cat: c.cat }); }} sx={{ gap: 0.4, borderRadius: 1, px: 0.25, fontSize: 12, fontWeight: 700, color: `${tone}.dark`, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", "&:hover": { bgcolor: "grey.100" } }}>
-                          {c.passed}/{c.total}
+                          {c.closed}/{c.total}
                         </ButtonBase>
                       </Tooltip>
                     ) : <Typography sx={{ fontSize: 10, color: "text.disabled" }}>—</Typography>}
@@ -571,7 +529,7 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
             <TableRow>
               {HEAD_COLS.map((c, i) => (
                 <TableCell key={i} align={c.align} sx={{ ...headSx, borderLeft: GROUP_STARTS.includes(i) ? "2px solid rgba(255,255,255,0.45)" : 0, pr: i === HEAD_COLS.length - 1 ? 2 : 0.5 }}>
-                  <Tooltip title={c.tip}><span style={{ cursor: "help" }}>{c.label}</span></Tooltip>
+                  <Tooltip title={c.tip}><span style={{ cursor: "help", whiteSpace: "pre-line" }}>{c.label}</span></Tooltip>
                 </TableCell>
               ))}
             </TableRow>
@@ -589,10 +547,14 @@ function ProjectRegister({ list, all, level, onLevel, picked, onClearPick }: { l
         sx={{ borderTop: 1, borderColor: "divider", "& .MuiTablePagination-toolbar": { minHeight: 36 }, "& p, & .MuiSelect-select": { fontSize: 11.5 } }}
       />
       <Typography variant="caption" color="text.secondary" component="div" sx={{ fontSize: 10, px: 2.5, py: 1.25, borderTop: 1, borderColor: "divider" }}>
-        OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = เงินที่เสียไปรวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: {PLAN_NOTE}
-        <br />Punchlist (ผ่านแล้ว / ทั้งหมด แยก A · B · C) เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งข้อมูล · เกณฑ์สี ITP / แบบ / Punch เป็นค่าตั้งต้น รอยืนยันกับ VP
+        OD n = เลยกำหนดแล้วยังไม่ปิด (กดตัวเลขเพื่อดูรายการ) · +MB ใต้งบ = Additional Cost รวม (NCR · CAR · FCR · DCR · ECN · VO · Rework) และ % ของงบ · Progress / Handover / Delay: {PLAN_NOTE}
+        <br />Punchlist (ปิดแล้ว / ทั้งหมด แยก A · B · C) เป็นข้อมูลตัวอย่าง จนกว่าจะเชื่อมแหล่งข้อมูล · เกณฑ์สี ITP / แบบ / Punch เป็นค่าตั้งต้น รอยืนยันกับ VP
       </Typography>
-      <PunchDialog q={punch} onClose={() => setPunch(null)} />
+      <PunchDialog
+        open={!!punch} onClose={() => setPunch(null)}
+        title={punch ? `${punch.code} · Punchlist${punch.cat ? ` · Cat ${punch.cat}` : ""}` : ""}
+        rows={punch ? punchWhere({ codes: [punch.code], category: punch.cat }) : []}
+      />
       <IssueListDialog open={!!issues} onClose={() => setIssues(null)} title={issues?.title ?? ""} rows={issues?.rows ?? []} />
       <DocListDialog open={!!docs} onClose={() => setDocs(null)} projectCode={docs?.code} bucket={docs?.bucket} discipline={docs?.discipline} filter={docs?.filter} label={docs?.label} />
     </Box>
@@ -604,7 +566,7 @@ export function ProgressVsPlan({ list, hint, selected }: { list: ProjectHealth[]
   const openProject = useContext(OpenProject);
   const rows = [...list].sort((a, b) => a.actual - a.plan - (b.actual - b.plan));
   return (
-    <VCard title="Progress vs plan" count={list.length} hint={hint ?? <>ความคืบหน้าจริงเทียบแผน ณ วันนี้ · <b>คลิกเพื่อดู S-curve</b> · เรียงจากช้าที่สุด · <b>แผนเป็นข้อมูลตัวอย่าง</b> จนกว่าจะมีโมดูล Planning</>}>
+    <VCard title="Progress vs plan" count={list.length} hint={hint ?? <>ความคืบหน้าจริงเทียบแผน ณ วันนี้ · <b>คลิกเพื่อดู S-curve</b> · เรียงจากช้าที่สุด · {PLAN_NOTE}</>}>
       <Box sx={{ maxHeight: { xl: 760 }, overflowY: "auto", pr: 1 }}>
         {rows.map((h) => {
           const gap = h.actual - h.plan;
@@ -662,8 +624,8 @@ function ProjectDetail({ h, onClose }: { h: ProjectHealth | null; onClose: () =>
           {fact("Delivery", <RagChip rag={h.rag.d} label={h.behindDays ? `+${h.behindDays} d` : "On plan"} />)}
           {fact("Handover (plan)", fmtDate(h.project.finish))}
           {fact("Quality", <RagChip rag={h.rag.q} label={`Score ${h.qualityScore}`} />)}
-          {fact("Cost of change + rework", `${fmtMB(h.costTotal)} MB (${h.costPct.toFixed(1)}%)`)}
-          {fact("NCR/CAR impact", `${fmtMB(cs.quality)} MB · ${h.qualityDelayDays} d`)}
+          {fact("Additional Cost (incl. rework)", `${fmtMB(h.costTotal)} MB (${h.costPct.toFixed(1)}%)`)}
+          {fact("Additional Cost / Time · NCR/CAR", `${fmtMB(cs.quality)} MB · ${h.qualityDelayDays} d`)}
         </Stack>
         <Box sx={{ mb: 2 }}>
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Progress (S-curve)</Typography>
@@ -789,7 +751,7 @@ export function OverviewPage() {
       ) : null}
       <Grid container spacing={2}>
         <Grid size={12}>
-          <VCard title="Priority breakdown" count={list.length} hint="วัดจากเวลาที่เสีย และเงินที่เสีย (NCR · CAR · FCR · DCR · ECN · VO · Rework) · คลิกสีเพื่อกรองทั้งหน้า · คลิกช่อง Heatmap เพื่อดูเฉพาะโครงการนั้นในตาราง (คลิกซ้ำเพื่อดูทั้งหมด)">
+          <VCard title="Priority breakdown" count={list.length} hint="สี = งานจริง ÷ แผน ณ วันนี้ · คลิกสีเพื่อกรองทั้งหน้า · คลิกช่อง Heatmap เพื่อดูเฉพาะโครงการนั้นในตาราง (คลิกซ้ำเพื่อดูทั้งหมด)">
             <Grid container spacing={2} alignItems="flex-start">
               <Grid size={{ xs: 12, md: 3 }}>
                 <PriorityDonut list={health} level={level} onLevel={changeLevel} />
@@ -799,8 +761,8 @@ export function OverviewPage() {
               </Grid>
             </Grid>
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-              <b>เกณฑ์สี</b> (ใช้ทั้ง Donut และ Heatmap · rule-based ไม่ใช่ AI): {LEVELS.map((l) => `${LEVEL_COLOUR_TH[l]} = ${LEVEL_RULE[l]}`).join(" · ")} · ช้า = จำนวนวันที่ล่าช้ากว่าแผน ณ วันนี้ · เสียเงิน = NCR · CAR · FCR · DCR · ECN · VO · Rework เทียบงบโครงการ · ชี้ที่ช่องเพื่อดูว่าเกินเกณฑ์ไหน
-              <br />* จำนวนวันที่ช้า = เทียบผลงานวันนี้กับแผนงาน ไม่ใช่การคาดการณ์ ({PLAN_NOTE}) · {BUDGET_NOTE ? <b>{BUDGET_NOTE} · </b> : null} ค่าเสียหายเป็นข้อมูลตัวอย่างจนกว่าจะดึงจาก PDF ได้
+              <b>เกณฑ์สี</b> (ใช้ทั้ง Donut และ Heatmap · rule-based ไม่ใช่ AI): {LEVELS.map((l) => `${LEVEL_COLOUR_TH[l]} = ${LEVEL_RULE[l]}`).join(" · ")} · ชี้ที่ช่องเพื่อดูงานจริงและแผน
+              <br />* จำนวนวันที่ช้า = เทียบผลงานวันนี้กับแผนงาน ไม่ใช่การคาดการณ์ ({PLAN_NOTE}) · {BUDGET_NOTE ? <b>{BUDGET_NOTE} · </b> : null} Additional Cost เป็นข้อมูลตัวอย่างจนกว่าจะดึงจาก PDF ได้
             </Typography>
           </VCard>
         </Grid>
